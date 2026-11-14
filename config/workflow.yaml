@@ -1,0 +1,88 @@
+# ---------------------------------------------------------------------------
+# Workflow de déploiement d'un site.
+# EXEMPLE TYPE à adapter au workflow réel de Fmapp.
+#
+# Pour chaque étape (dans l'ordre) :
+#   code           : identifiant court
+#   libelle        : libellé affiché
+#   alias          : autres valeurs possibles dans la colonne "étape" de l'extraction
+#   sla_jours      : durée cible maximale dans l'étape (alerte si dépassée)
+#   porteur        : qui porte l'action (si vide, on prend la colonne "responsable")
+#   action_suivante: action à mener pour faire avancer le site
+#   colonne_date   : (mode jalons uniquement) colonne de date de fin/validation de l'étape
+#   finale         : true pour l'étape qui marque la fin du workflow
+# ---------------------------------------------------------------------------
+
+etapes:
+  - code: RECH
+    libelle: Recherche / EB
+    alias: [Recherche, EB, Expression de besoin, Recherche site]
+    sla_jours: 30
+    porteur: Négociateur
+    action_suivante: Identifier et valider un candidat (ID + EBI)
+    colonne_date: Date EB
+
+  - code: VT
+    libelle: Visite technique
+    alias: [VT, Visite technique, VT bailleur]
+    sla_jours: 15
+    porteur: Bureau d'études
+    action_suivante: Planifier et réaliser la VT, remonter le CR
+    colonne_date: Date VT
+
+  - code: CONC
+    libelle: Conception / APD
+    alias: [Conception, APD, Etude, Étude]
+    sla_jours: 20
+    porteur: Bureau d'études
+    action_suivante: Produire l'APD et le faire valider par Free Mobile
+    colonne_date: Date APD validé
+
+  - code: BAIL
+    libelle: Bail / Autorisations
+    alias: [Bail, Dossier bailleur, Autorisations, DP, Urbanisme]
+    sla_jours: 60
+    porteur: Négociateur
+    action_suivante: Obtenir la signature du bail et les autorisations (DP/PC)
+    colonne_date: Date autorisations
+
+  - code: PREP
+    libelle: Préparation chantier
+    alias: [Préparation, Preparation, Prépa chantier, Commande matériel]
+    sla_jours: 15
+    porteur: Conducteur de travaux
+    action_suivante: Commander le matériel, réserver grue/nacelle, PPSPS
+    colonne_date: Date préparation
+
+  - code: TRAV
+    libelle: Travaux
+    alias: [Travaux, Chantier, Installation, Construction]
+    sla_jours: 20
+    porteur: Conducteur de travaux
+    action_suivante: Réaliser les travaux et transmettre le dossier fin de travaux
+    colonne_date: Date fin travaux
+
+  - code: MES
+    libelle: Mise en service
+    alias: [MES, Mise en service, Intégration, On air]
+    sla_jours: 10
+    porteur: Intégration / Centre de supervision
+    action_suivante: Intégrer et mettre en service le site
+    colonne_date: Date MES
+
+  - code: RECEP
+    libelle: Réception / Levée de réserves
+    alias: [Réception, Reception, Levée de réserves, Réserves]
+    sla_jours: 15
+    porteur: Conducteur de travaux
+    action_suivante: Lever les réserves et obtenir le PV de réception
+    colonne_date: Date réception
+
+  - code: CLOS
+    libelle: Clôturé
+    alias: [Clôturé, Cloturé, Cloture, Clôture, Terminé, Livré]
+    sla_jours: ~
+    porteur: ~
+    action_suivante: ~
+    colonne_date: Date clôture
+    finale: true

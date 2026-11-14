@@ -1,0 +1,48 @@
+# ---------------------------------------------------------------------------
+# Règles d'alerte et de priorisation.
+# ---------------------------------------------------------------------------
+
+alertes:
+  # Le site est dans son étape depuis plus longtemps que le SLA de l'étape.
+  depassement_sla:
+    actif: true
+    # Au-delà de ce multiple du SLA, l'alerte devient critique.
+    multiplicateur_critique: 1.5
+
+  # Aucune mise à jour du site depuis N jours.
+  sans_mise_a_jour:
+    actif: true
+    jours: 21
+
+  # Le statut du site fait partie des statuts bloquants (mapping.yaml).
+  statut_bloquant:
+    actif: true
+
+  # La date objectif est dépassée et le site n'est pas terminé.
+  date_objectif_depassee:
+    actif: true
+
+  # L'étape du site a reculé depuis la photo précédente.
+  recul_workflow:
+    actif: true
+
+  # Donnée essentielle manquante (étape inconnue, date absente...).
+  donnee_manquante:
+    actif: true
+
+# Score de priorité (plus il est élevé, plus l'action est urgente).
+poids_priorite:
+  critique: 100
+  haute: 50
+  moyenne: 20
+  basse: 5
+
+historique:
+  # Dossier où sont conservées les photos successives de l'extraction.
+  dossier: data/historique
+  # Enregistre automatiquement une photo dès que le contenu de l'extraction change.
+  photo_auto: true
+
+rafraichissement:
+  # Intervalle (secondes) de vérification du fichier surveillé.
+  secondes: 30

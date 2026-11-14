@@ -1,0 +1,47 @@
+# ---------------------------------------------------------------------------
+# Correspondance entre les colonnes de l'extraction Fmapp et les champs ACT.
+#
+# Pour chaque champ ACT, indiquez le nom de la colonne dans l'extraction.
+# Une liste permet de prévoir plusieurs intitulés possibles (le premier trouvé
+# est utilisé). La comparaison ignore la casse, les accents et les espaces.
+# Laissez une valeur vide (~) si la colonne n'existe pas dans l'extraction.
+# ---------------------------------------------------------------------------
+
+source:
+  # Chemin du fichier d'extraction surveillé (xlsx, xls ou csv).
+  # Relatif à la racine du projet ou absolu (ex. partage réseau monté).
+  chemin: data/exemple/extraction_fmapp_exemple.xlsx
+  # Onglet à lire pour un fichier Excel (nom ou index, 0 = premier onglet).
+  onglet: 0
+  # Séparateur pour un CSV (";" pour les exports Excel français).
+  separateur_csv: ";"
+  encodage_csv: utf-8-sig
+  # Ligne d'en-tête (0 = première ligne).
+  ligne_entete: 0
+
+# Mode de lecture du workflow :
+#  - etape_courante : l'extraction contient une colonne "étape" (une ligne par site).
+#  - jalons         : l'extraction contient une colonne de date par étape ;
+#                     l'étape courante est déduite des dates renseignées
+#                     (renseigner "colonne_date" pour chaque étape dans workflow.yaml).
+mode: etape_courante
+
+colonnes:
+  site_id: [Code site, Code_Site, ID Site, Site ID, G2R]
+  site_nom: [Nom site, Nom du site, Libellé site]
+  projet: [Projet, Programme, Type projet]
+  region: [Région, Zone, DR, Plaque]
+  departement: [Département, Dept]
+  responsable: [Responsable, Chargé d'affaires, CA, Pilote]
+  prestataire: [Prestataire, Sous-traitant, Entreprise]
+  etape: [Étape, Etape, Etape workflow, Statut workflow, Jalon]
+  statut: [Statut, État, Etat]
+  date_entree_etape: [Date entrée étape, Date début étape, Date statut]
+  date_maj: [Date MAJ, Date mise à jour, Dernière modification]
+  date_objectif: [Date objectif, Date cible, Date MES prévue]
+  commentaire: [Commentaire, Commentaires, Observation]
+
+# Valeurs de la colonne "statut" considérées comme bloquantes.
+statuts_bloquants: [Bloqué, Bloque, KO, En attente bailleur, Suspendu, Stand-by]
+# Valeurs de la colonne "statut" signifiant que le site est abandonné (exclu des alertes).
+statuts_abandon: [Abandonné, Abandonne, Annulé, Annule]

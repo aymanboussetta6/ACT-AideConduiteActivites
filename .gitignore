@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+data/historique/*
+!data/historique/.gitkeep
+data/extractions/
+.streamlit/secrets.toml
