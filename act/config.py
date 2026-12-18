@@ -70,6 +70,7 @@ class Config:
     mapping: dict[str, Any]
     workflow: Workflow
     regles: dict[str, Any]
+    gestion: dict[str, Any] = field(default_factory=dict)
     racine: Path = RACINE
 
     @property
@@ -134,4 +135,5 @@ def charger_config(dossier: Path | str = DOSSIER_CONFIG) -> Config:
         mapping=_lire_yaml(dossier / "mapping.yaml"),
         workflow=construire_workflow(_lire_yaml(dossier / "workflow.yaml")),
         regles=_lire_yaml(dossier / "regles.yaml"),
+        gestion=_lire_yaml(dossier / "gestion.yaml") if (dossier / "gestion.yaml").exists() else {},
     )

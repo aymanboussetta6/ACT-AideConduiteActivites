@@ -9,6 +9,8 @@ l'avancement des chantiers site par site, selon le workflow de déploiement.
 | 🚨 Alertes | Blocages, dépassements de SLA, sites sans mise à jour, dates objectif dépassées, reculs dans le workflow, données manquantes |
 | ✅ Plan d'actions | Pour chaque site en cours : prochaine action, porteur, échéance, priorité P1→P4 et motifs ; export CSV |
 | 📈 Évolution | Comparaison avec une photo précédente de l'extraction : sites avancés, en recul, nouveaux, disparus |
+| ⏱️ Pointage | Saisie des temps par collaborateur, site et activité ; journal modifiable ; import d'un export de temps ; contrôles (jours non pointés, journées surchargées, sites inconnus ou clôturés…) ; clôture mensuelle |
+| 💶 Contrôle de gestion | Budget vs réalisé par site, valeur acquise, écart, atterrissage, marge prévue ; synthèses par projet/région/responsable ; budgets site par site importables ; export Excel |
 | 📄 Reporting | Rapport Excel multi-onglets prêt à diffuser (synthèse, par étape/région/responsable, alertes, plan d'actions, évolution) |
 | 🔎 Sites | Recherche et liste détaillée |
 
@@ -41,6 +43,49 @@ Puis ouvrir http://localhost:8501. Une extraction **fictive** est fournie
 
 Les étapes non reconnues sont signalées en haut de page pour compléter les alias.
 
+## Pointage et contrôle de gestion
+
+Tout se règle dans `config/gestion.yaml` (valeurs fournies = **exemple fictif** à remplacer) :
+
+- **collaborateurs** et **profils** : coût horaire chargé par profil (ou `taux_horaire` individuel) ;
+- **activités** : `imputable: true` pour le temps passé sur un site (site obligatoire), `false` pour le temps interne ;
+- **budgets** : heures et prix de vente par site selon le **projet** ; `repartition_etapes` donne la part du budget
+  consommée par chaque étape. Des budgets **site par site** se chargent depuis l'onglet Contrôle de gestion
+  (« Budgets site par site » : télécharger le modèle, l'ajuster, le réimporter) ; ils sont conservés dans
+  `budgets.fichier` (CSV `site_id;heures;prix_vente`) ;
+- **seuils** de dérive.
+
+Le journal des temps est une base **SQLite** (`data/pointage/pointages.sqlite`, non versionnée) : un simple fichier,
+sans serveur à installer. Chaque enregistrement n'écrit que les lignes ajoutées, modifiées ou supprimées, dans une
+transaction : plusieurs personnes peuvent saisir en même temps (base placée sur un partage réseau, via `pointage.fichier`)
+sans écraser le travail des autres. Un ancien journal `pointages.csv` posé dans le même dossier est repris
+automatiquement à la création de la base.
+Tant que la base est vide, un bouton charge des pointages **fictifs** (`data/exemple/pointages_exemple.csv`,
+régénérable avec `python scripts/generer_pointages_exemple.py`).
+
+**Clôture mensuelle** (sous-onglet 🔒 Clôture) : une fois les contrôles d'un mois corrigés, on le clôture ; plus aucun
+pointage de ce mois ne peut alors être ajouté, modifié, supprimé ou importé, jusqu'à sa réouverture. Seul un mois
+terminé peut être clôturé ; le tableau indique pour chaque mois ouvert le nombre d'anomalies restantes.
+L'import accepte un xlsx/csv avec au minimum les colonnes date, collaborateur et heures (activité, code site
+et commentaire facultatifs ; intitulés reconnus sans tenir compte de la casse ni des accents).
+
+Méthode de calcul, volontairement simple :
+
+| Indicateur | Calcul |
+|---|---|
+| Coût réalisé | heures × taux horaire du collaborateur |
+| Valeur acquise | budget × (parts des étapes terminées + moitié de l'étape en cours) |
+| Écart | réalisé - valeur acquise (positif = plus d'heures que l'avancement ne le justifie) |
+| Atterrissage | réalisé + budget restant à acquérir |
+| Marge prévue | prix de vente - coût à l'atterrissage (un site abandonné n'est pas facturé) |
+| Statut | Budget dépassé (réalisé > budget), Dérive critique / Dérive (écart > seuils), Dans le budget… |
+
+Les sites en dérive remontent dans les **alertes** et le **plan d'actions** (désactivable dans le panneau latéral),
+et les onglets de gestion sont ajoutés au rapport Excel principal.
+
+Limite : si deux personnes modifient **la même ligne** du journal en même temps, la dernière enregistrée l'emporte.
+Il n'y a pas de gestion des droits : tout utilisateur de l'appli peut clôturer ou rouvrir un mois.
+
 ## Historique
 
 À chaque nouvelle version de l'extraction (contenu différent), une photo est enregistrée dans
@@ -57,6 +102,10 @@ act/alertes.py       Règles d'alerte
 act/actions.py       Plan d'actions priorisé
 act/historique.py    Photos et comparaison
 act/reporting.py     Indicateurs et export Excel
-config/              mapping.yaml, workflow.yaml, regles.yaml
+act/pointage.py      Journal des temps, import, contrôles de saisie, jours ouvrés
+act/stockage.py      Base SQLite du journal et clôtures mensuelles
+act/gestion.py       Valorisation, budget vs réalisé, valeur acquise, atterrissage, marge
+ui_gestion.py        Onglets Pointage et Contrôle de gestion
+config/              mapping.yaml, workflow.yaml, regles.yaml, gestion.yaml
 tests/               Tests (pytest)
 ```
