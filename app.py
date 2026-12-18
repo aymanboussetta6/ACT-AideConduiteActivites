@@ -15,6 +15,7 @@ import streamlit as st
 
 from act import charger, charger_config
 from act import actions, alertes as mod_alertes, gestion, historique, pointage, reporting
+from act.stockage import JournalTemps
 from ui_gestion import onglet_gestion, onglet_pointage
 
 st.set_page_config(page_title="ACT - Conduite d'activités", page_icon="📡", layout="wide")
@@ -121,9 +122,10 @@ if not inclure_termines:
 
 alertes = mod_alertes.detecter(sites, cfg, precedent)
 
-# Pointage et contrôle de gestion (le journal est relu à chaque affichage : il change à chaque saisie).
+# Pointage et contrôle de gestion (la base est relue à chaque affichage : d'autres personnes y saisissent).
 param_pt = pointage.parametres(cfg)
-journal = pointage.lire_journal(param_pt["fichier"])
+base_temps = JournalTemps(param_pt["fichier"])
+journal = base_temps.lire()
 journal_val = gestion.valoriser(journal, cfg)
 synth_gestion = gestion.synthese_sites(sites, journal_val, cfg)
 if derives_en_alerte and not journal.empty:
@@ -269,7 +271,7 @@ with onglets[3]:
 
 # ---- Pointage
 with onglets[4]:
-    onglet_pointage(cfg, journal, sites_tous)
+    onglet_pointage(cfg, base_temps, journal, sites_tous)
 
 # ---- Contrôle de gestion
 with onglets[5]:

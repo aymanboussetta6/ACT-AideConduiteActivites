@@ -110,6 +110,21 @@ def lire_budgets(contenu: bytes, nom: str) -> pd.DataFrame:
                          "budget_heures": nombre(c_h), "prix_vente": nombre(c_pv)}).dropna(subset=["site_id"])
 
 
+def chemin_budgets(config: Config):
+    fichier = (config.gestion.get("budgets") or {}).get("fichier") or "data/pointage/budgets_sites.csv"
+    return config.chemin(fichier)
+
+
+def enregistrer_budgets(nouveaux: pd.DataFrame, config: Config) -> int:
+    """Ajoute ou met à jour des budgets site par site dans le fichier de budgets. Retourne le nombre de sites."""
+    chemin = chemin_budgets(config)
+    existants = lire_budgets(chemin.read_bytes(), chemin.name) if chemin.exists() else nouveaux.iloc[0:0]
+    tout = pd.concat([existants, nouveaux], ignore_index=True).drop_duplicates("site_id", keep="last")
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    tout.rename(columns={"budget_heures": "heures"}).to_csv(chemin, sep=";", index=False, encoding="utf-8-sig")
+    return len(nouveaux)
+
+
 def part_acquise(etape_ordre, termine: bool, config: Config) -> float:
     """Part du budget « gagnée » par l'avancement : étapes terminées + moitié de l'étape en cours."""
     if termine:

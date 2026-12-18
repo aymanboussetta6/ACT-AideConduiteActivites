@@ -31,7 +31,7 @@ SYNONYMES_IMPORT = {
 def parametres(config: Config) -> dict:
     p = (config.gestion.get("pointage") or {})
     return {
-        "fichier": config.chemin(p.get("fichier", "data/pointage/pointages.csv")),
+        "fichier": config.chemin(p.get("fichier", "data/pointage/pointages.sqlite")),
         "heures_jour": float(p.get("heures_jour", 7)),
         "max_heures_jour": float(p.get("max_heures_jour", 10)),
         "pas_heures": float(p.get("pas_heures", 0.25)),

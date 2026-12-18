@@ -164,3 +164,45 @@ def test_perimetre_et_journal_vides(cfg, sites):
     s = gestion.synthese_sites(sites.iloc[0:0], jv, cfg)
     assert s.empty and gestion.indicateurs(s, jv)["ecart_pct"] == 0
     gestion.export_excel(s, jv)
+
+
+def test_stockage_concurrence_et_clotures(tmp_path):
+    from act.stockage import JournalTemps, PeriodeCloturee
+    # Reprise automatique d'un ancien journal CSV du même dossier.
+    pointage.enregistrer_journal(journal([("2026-10-02", "BE 1", "VT", "010001", 2)]), tmp_path / "pointages.csv")
+    base = JournalTemps(tmp_path / "pointages.sqlite")
+    assert len(base.lire()) == 1
+    base.inserer(journal([("2026-11-03", "BE 1", "REUNION", None, 1)]))
+    vue_a = base.lire()                                                   # A ouvre le journal...
+    base.inserer(journal([("2026-11-04", "CA Nord", "SUIVI", "S1", 3)]))  # ...B saisit pendant ce temps
+    edite = vue_a.copy()
+    edite.loc[edite["activite"] == "REUNION", "commentaire"] = "Point hebdo"
+    edite = edite[edite["activite"] != "VT"]                              # A supprime une ligne
+    assert base.appliquer(vue_a, edite) == {"ajoutes": 0, "modifies": 1, "supprimes": 1}
+    apres = base.lire()
+    assert sorted(apres["activite"]) == ["REUNION", "SUIVI"]              # la saisie de B est préservée
+    assert apres.set_index("activite").loc["REUNION", "commentaire"] == "Point hebdo"
+    assert base.appliquer(apres, apres) == {"ajoutes": 0, "modifies": 0, "supprimes": 0}
+
+    base.cloturer("2026-11", "CDG")
+    with pytest.raises(PeriodeCloturee):
+        base.inserer(journal([("2026-11-20", "BE 1", "REUNION", None, 1)]))
+    deplace = apres.copy()
+    deplace.loc[0, "date"] = pd.Timestamp("2026-12-01")                  # sortir une ligne du mois clôturé
+    with pytest.raises(PeriodeCloturee):
+        base.appliquer(apres, deplace)
+    base.inserer(journal([("2026-12-01", "BE 1", "REUNION", None, 1)]))  # mois ouvert : accepté
+    base.rouvrir("2026-11")
+    assert base.mois_clotures() == set()
+
+
+def test_enregistrer_budgets(cfg, sites, tmp_path):
+    import copy
+    c = copy.deepcopy(cfg)
+    c.gestion["budgets"]["fichier"] = str(tmp_path / "budgets.csv")
+    gestion.enregistrer_budgets(pd.DataFrame({"site_id": ["S1", "S2"], "budget_heures": [50.0, 60.0],
+                                              "prix_vente": [5000.0, float("nan")]}), c)
+    gestion.enregistrer_budgets(pd.DataFrame({"site_id": ["S2"], "budget_heures": [65.0], "prix_vente": [1.0]}), c)
+    b = gestion.budgets_sites(sites, c).set_index("site_id")
+    assert b.loc["S1", "budget_heures"] == 50 and b.loc["S2", "budget_heures"] == 65 and b.loc["S2", "prix_vente"] == 1
+    assert b.loc["S3", "source_budget"] == "projet"

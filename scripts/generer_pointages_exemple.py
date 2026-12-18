@@ -56,7 +56,7 @@ def generer(mois: int = 6, graine: int = 7, aujourd_hui: date | None = None) -> 
             fin_site[sid] = s["date_maj"].date()
     responsable = sites.set_index(sites["site_id"].astype(str))["responsable"].to_dict()
 
-    debut = aujourd_hui - timedelta(days=30 * mois)
+    debut = (aujourd_hui - timedelta(days=30 * mois)).replace(day=1)
     jours = pointage.jours_ouvres(debut, aujourd_hui)
     capacite = len(jours) * p["heures_jour"] * len(cfg.gestion["collaborateurs"]) * 0.85
     echelle = min(1.0, capacite / max(sum(cibles.values()), 1))

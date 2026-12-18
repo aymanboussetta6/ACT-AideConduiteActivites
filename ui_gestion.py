@@ -9,6 +9,7 @@ import streamlit as st
 
 from act import gestion, pointage
 from act.config import Config
+from act.stockage import JournalTemps, PeriodeCloturee
 
 COULEURS_STATUT = {"Budget dépassé": "#C0392B", "Dérive critique": "#E67E22", "Dérive": "#F1C40F",
                    "Dans le budget": "#27AE60", "Non démarré": "#D5D8DC", "Terminé": "#2E86C1", "Abandonné": "#7F8C8D"}
@@ -66,16 +67,20 @@ def _noms(cfg: Config, journal: pd.DataFrame) -> list[str]:
     return list(dict.fromkeys(pointage.collaborateurs(cfg) + sorted(journal["collaborateur"].dropna().unique())))
 
 
-def _enregistrer(journal: pd.DataFrame, chemin, message: str) -> None:
-    pointage.enregistrer_journal(journal, chemin)
-    st.session_state["pt_message"] = message
+def _succes(message: str, cle: str = "pt_message") -> None:
+    """Affiche le message après le rechargement de la page (qui relit la base)."""
+    st.session_state[cle] = message
     st.rerun()
 
 
+def _libelle_mois(mois: str) -> str:
+    return pd.Period(mois).strftime("%m/%Y")
+
+
 # =========================================================================== Pointage
-def onglet_pointage(cfg: Config, journal: pd.DataFrame, sites: pd.DataFrame) -> None:
+def onglet_pointage(cfg: Config, base: JournalTemps, journal: pd.DataFrame, sites: pd.DataFrame) -> None:
     p = pointage.parametres(cfg)
-    chemin = p["fichier"]
+    clos = base.mois_clotures()
     acts = pointage.activites(cfg)
     libelle_act = dict(zip(acts["code"], acts["libelle"]))
     noms = _noms(cfg, journal)
@@ -84,13 +89,15 @@ def onglet_pointage(cfg: Config, journal: pd.DataFrame, sites: pd.DataFrame) -> 
 
     if msg := st.session_state.pop("pt_message", None):
         st.success(msg, icon="✅")
-    if not chemin.exists():
-        st.info(f"Aucun journal des temps pour l'instant (`{chemin}`). La première saisie le crée.")
+    if journal.empty:
+        st.info(f"Le journal des temps est vide (`{base.chemin}`).")
         exemple = cfg.chemin("data/exemple/pointages_exemple.csv")
         if exemple.exists() and st.button("Charger les pointages d'exemple (données fictives)"):
-            _enregistrer(pointage.lire_journal(exemple), chemin, "Pointages d'exemple chargés.")
+            base.inserer(pointage.lire_journal(exemple))
+            _succes("Pointages d'exemple chargés.")
 
-    saisie, journal_tab, controles, import_tab = st.tabs(["✏️ Saisie", "📒 Journal", "🔍 Contrôles", "📥 Import"])
+    saisie, journal_tab, controles, import_tab, cloture_tab = st.tabs(
+        ["✏️ Saisie", "📒 Journal", "🔍 Contrôles", "📥 Import", "🔒 Clôture"])
 
     # ------------------------------------------------------------------ saisie
     with saisie:
@@ -115,8 +122,12 @@ def onglet_pointage(cfg: Config, journal: pd.DataFrame, sites: pd.DataFrame) -> 
                     e = e.replace("Ligne 1 : ", "")
                     st.error(e[:1].upper() + e[1:])
             else:
-                _enregistrer(pointage.ajouter(journal, [ligne]), chemin,
-                             f"{heures:g} h ajoutées pour {collab} le {jour:%d/%m/%Y}.")
+                try:
+                    base.inserer([ligne])
+                except PeriodeCloturee as exc:
+                    st.error(str(exc))
+                else:
+                    _succes(f"{heures:g} h ajoutées pour {collab} le {jour:%d/%m/%Y}.")
 
         # Semaine du collaborateur
         collab = st.session_state.get("pt_collab") or (noms[0] if noms else None)
@@ -159,6 +170,9 @@ def onglet_pointage(cfg: Config, journal: pd.DataFrame, sites: pd.DataFrame) -> 
                                date=vue["date"].dt.date).reset_index(drop=True)
         st.caption(f"{len(vue)} pointage(s) · {vue['heures'].sum():g} h. Modifiez directement le tableau "
                    "(ajout en bas, suppression en cochant la ligne) puis enregistrez.")
+        if clos_vue := sorted(clos & set(vue["date"].dt.strftime("%Y-%m").dropna())):
+            st.warning("Mois clôturé(s) dans la sélection, non modifiables : "
+                       + ", ".join(_libelle_mois(m) for m in clos_vue), icon="🔒")
         edite = st.data_editor(
             affichage, key="pt_editeur", num_rows="dynamic", hide_index=True, use_container_width=True, height=480,
             column_order=["date", "collaborateur", "activite", "site_id", "heures", "commentaire"],
@@ -174,12 +188,17 @@ def onglet_pointage(cfg: Config, journal: pd.DataFrame, sites: pd.DataFrame) -> 
         b = st.columns([1, 1, 3])
         if b[0].button("💾 Enregistrer", type="primary", key="pt_journal_save"):
             edite = edite.assign(activite=edite["activite"].map(lambda a: pointage.trouver_activite(a, cfg) or a))
-            edite = edite.drop(columns="saisi_le").merge(vue[["id", "saisi_le"]], on="id", how="left")
             edite = edite.dropna(how="all", subset=["date", "collaborateur", "activite", "site_id", "heures"])
             if erreurs := pointage.valider(edite, cfg):
                 st.error("Enregistrement refusé :\n\n- " + "\n- ".join(erreurs))
             else:
-                _enregistrer(pointage.remplacer(journal, set(vue["id"]), edite), chemin, "Journal enregistré.")
+                try:
+                    bilan = base.appliquer(vue, edite)
+                except PeriodeCloturee as exc:
+                    st.error(str(exc))
+                else:
+                    _succes(f"Journal enregistré : {bilan['ajoutes']} ajout(s), {bilan['modifies']} modification(s), "
+                            f"{bilan['supprimes']} suppression(s).")
         b[1].download_button("⬇️ CSV", vue.to_csv(index=False, sep=";", date_format="%d/%m/%Y").encode("utf-8-sig"),
                              file_name=f"pointages_{debut:%Y%m%d}_{fin:%Y%m%d}.csv", mime="text/csv")
 
@@ -224,21 +243,113 @@ def onglet_pointage(cfg: Config, journal: pd.DataFrame, sites: pd.DataFrame) -> 
                 for a in avert:
                     st.warning(a)
                 dbl = pointage.doublons(journal, lignes)
+                en_periode_close = lignes["date"].dt.strftime("%Y-%m").isin(clos)
                 erreurs = pointage.valider(lignes, cfg)
-                st.caption(f"{len(lignes)} ligne(s) lue(s), {int(dbl.sum())} déjà présente(s) dans le journal.")
-                st.dataframe(lignes.drop(columns=["id", "saisi_le"]).assign(deja_presente=dbl.values),
+                a_importer = ~dbl & ~en_periode_close
+                st.caption(f"{len(lignes)} ligne(s) lue(s), {int(dbl.sum())} déjà présente(s) dans le journal, "
+                           f"{int(en_periode_close.sum())} sur un mois clôturé (ignorées).")
+                st.dataframe(lignes.drop(columns=["id", "saisi_le"]).assign(deja_presente=dbl.values,
+                                                                            mois_cloture=en_periode_close.values),
                              hide_index=True, use_container_width=True, height=300)
                 if erreurs:
                     st.error(f"{len(erreurs)} erreur(s) à corriger dans le fichier avant import :\n\n- "
                              + "\n- ".join(erreurs[:20]))
-                elif st.button(f"Ajouter {int((~dbl).sum())} ligne(s) au journal", type="primary",
-                               disabled=bool(dbl.all())):
-                    _enregistrer(pointage.ajouter(journal, lignes[~dbl.values]), chemin,
-                                 f"{int((~dbl).sum())} pointage(s) importé(s) depuis {fichier.name}.")
+                elif st.button(f"Ajouter {int(a_importer.sum())} ligne(s) au journal", type="primary",
+                               disabled=not a_importer.any()):
+                    n = base.inserer(lignes[a_importer.values])
+                    _succes(f"{n} pointage(s) importé(s) depuis {fichier.name}.")
+
+    # ------------------------------------------------------------------ clôture
+    with cloture_tab:
+        onglet_cloture(cfg, base, journal, sites)
+
+
+def onglet_cloture(cfg: Config, base: JournalTemps, journal: pd.DataFrame, sites: pd.DataFrame) -> None:
+    st.write("Clôturer un mois le verrouille : plus aucun pointage ne peut y être ajouté, modifié ou supprimé "
+             "(saisie, journal et import). À faire une fois les contrôles du mois corrigés.")
+    clotures = base.clotures().set_index("mois")
+    mois_courant = date.today().strftime("%Y-%m")
+    tous = sorted(set(journal["date"].dt.strftime("%Y-%m").dropna()) | set(clotures.index) | {mois_courant},
+                  reverse=True)
+    lignes = []
+    for m in tous:
+        debut = pd.Period(m).start_time.date()
+        fin = pd.Period(m).end_time.date()
+        jm = journal[journal["date"].dt.strftime("%Y-%m") == m]
+        anomalies = pointage.controles(jm, sites, cfg, debut, fin) if m not in clotures.index else None
+        lignes.append({
+            "mois": _libelle_mois(m), "pointages": len(jm), "heures": float(jm["heures"].sum()),
+            "statut": "🔒 Clôturé" if m in clotures.index else "Ouvert",
+            "anomalies": len(anomalies) if anomalies is not None else None,
+            "cloture_le": clotures.loc[m, "cloture_le"] if m in clotures.index else "",
+            "par": (clotures.loc[m, "par"] or "") if m in clotures.index else "",
+        })
+    st.dataframe(pd.DataFrame(lignes), hide_index=True, use_container_width=True, column_config={
+        "mois": "Mois", "pointages": "Pointages", "heures": "Heures", "statut": "Statut",
+        "anomalies": st.column_config.NumberColumn("Anomalies ouvertes", help="Contrôles de l'onglet 🔍 sur le mois."),
+        "cloture_le": "Clôturé le", "par": "Par",
+    })
+    c = st.columns([1.2, 2, 1, 1])
+    choix = c[0].selectbox("Mois", tous, format_func=_libelle_mois, key="pt_cloture_mois")
+    par = c[1].text_input("Clôturé par", key="pt_cloture_par")
+    with c[2]:
+        st.write("")
+        st.write("")
+        if choix not in clotures.index and st.button(
+                "🔒 Clôturer", type="primary", key="pt_cloturer", disabled=choix >= mois_courant,
+                help="Seul un mois terminé peut être clôturé." if choix >= mois_courant else None):
+            base.cloturer(choix, par)
+            _succes(f"Mois {_libelle_mois(choix)} clôturé.")
+    with c[3]:
+        st.write("")
+        st.write("")
+        if choix in clotures.index and st.button("🔓 Rouvrir", key="pt_rouvrir"):
+            base.rouvrir(choix)
+            _succes(f"Mois {_libelle_mois(choix)} rouvert.")
 
 
 # =========================================================================== Contrôle de gestion
+def bloc_budgets(cfg: Config, synth: pd.DataFrame) -> None:
+    chemin = gestion.chemin_budgets(cfg)
+    nb_fichier = int((synth["source_budget"] == "fichier").sum())
+    with st.expander(f"📋 Budgets site par site · {nb_fichier} site(s) avec un budget propre, "
+                     f"{len(synth) - nb_fichier} au budget de leur projet"):
+        st.write("Par défaut, chaque site prend le budget de son projet (`config/gestion.yaml`). Pour donner un budget "
+                 "propre à certains sites, téléchargez le modèle, ajustez les colonnes **heures** et **prix_vente**, "
+                 "puis réimportez-le (seuls les sites présents dans le fichier sont modifiés).")
+        actuels = gestion.budgets_sites(synth, cfg)
+        modele = synth[["site_id", "site_nom", "projet"]].merge(actuels, on="site_id").rename(
+            columns={"budget_heures": "heures"})
+        c = st.columns([1, 1, 2])
+        c[0].download_button("⬇️ Modèle (budgets actuels)",
+                             modele.to_csv(sep=";", index=False, decimal=",").encode("utf-8-sig"),
+                             file_name="budgets_sites.csv", mime="text/csv")
+        if chemin.exists() and c[1].button("Revenir aux budgets par projet", key="cg_budgets_raz"):
+            chemin.unlink()
+            _succes("Budgets site par site supprimés : chaque site reprend le budget de son projet.", "cg_message")
+        fichier = st.file_uploader("Fichier de budgets (xlsx ou csv)", type=["xlsx", "xls", "csv"], key="cg_budgets")
+        if fichier is not None:
+            try:
+                budgets = gestion.lire_budgets(fichier.getvalue(), fichier.name)
+            except Exception as exc:  # fichier illisible : on l'explique sans planter l'appli
+                st.error(f"Lecture impossible : {exc}")
+                return
+            connus = budgets["site_id"].isin(set(synth["site_id"]))
+            incomplets = budgets["budget_heures"].isna() & budgets["prix_vente"].isna()
+            st.caption(f"{len(budgets)} site(s) lu(s) : {int(connus.sum())} dans le périmètre affiché, "
+                       f"{int((~connus).sum())} hors périmètre ou inconnu(s), {int(incomplets.sum())} sans valeur (ignoré(s)).")
+            st.dataframe(budgets.assign(dans_le_perimetre=connus.values), hide_index=True, use_container_width=True,
+                         height=220)
+            if st.button(f"Enregistrer {int((~incomplets).sum())} budget(s)", type="primary", key="cg_budgets_ok",
+                         disabled=bool(incomplets.all())):
+                n = gestion.enregistrer_budgets(budgets[~incomplets.values], cfg)
+                _succes(f"{n} budget(s) site enregistré(s).", "cg_message")
+
+
 def onglet_gestion(cfg: Config, journal_val: pd.DataFrame, synth: pd.DataFrame) -> None:
+    if msg := st.session_state.pop("cg_message", None):
+        st.success(msg, icon="✅")
+    bloc_budgets(cfg, synth)
     if journal_val.empty:
         st.info("Aucun pointage : le contrôle de gestion s'affichera dès que des temps seront saisis "
                 "ou importés dans l'onglet ⏱️ Pointage.")

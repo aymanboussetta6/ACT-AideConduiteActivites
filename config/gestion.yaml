@@ -4,8 +4,10 @@
 # ---------------------------------------------------------------------------
 
 pointage:
-  # Journal des temps (CSV « ; »). Relatif à la racine du projet ou absolu.
-  fichier: data/pointage/pointages.csv
+  # Base du journal des temps (SQLite, créée au premier lancement). Relatif à la racine du projet
+  # ou absolu : la placer sur un partage réseau permet à plusieurs personnes de saisir sur la même base.
+  # Un ancien journal « pointages.csv » présent dans le même dossier est repris automatiquement.
+  fichier: data/pointage/pointages.sqlite
   # Durée théorique d'une journée (sert au taux de saisie et à l'occupation).
   heures_jour: 7
   # Au-delà, la journée est signalée dans les contrôles.
@@ -61,9 +63,9 @@ budgets:
     Densification: {heures: 90, prix_vente: 7000}
     Swap: {heures: 30, prix_vente: 2400}
   defaut: {heures: 80, prix_vente: 6000}
-  # Fichier facultatif de budgets site par site (xlsx/csv « ; ») avec les colonnes
-  # site_id, heures, prix_vente. Il remplace le budget du projet pour les sites listés.
-  fichier: ~
+  # Budgets site par site (csv « ; » : site_id, heures, prix_vente), facultatif. Il remplace le budget
+  # du projet pour les sites listés. Il est alimenté par l'import de l'onglet Contrôle de gestion.
+  fichier: data/pointage/budgets_sites.csv
   # Part du budget consommée par chaque étape du workflow (en %, total ≈ 100).
   # Sert à calculer la « valeur acquise » : budget des étapes terminées + moitié
   # de l'étape en cours. Étapes non listées : part nulle.
