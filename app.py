@@ -14,7 +14,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from act import charger, charger_config
-from act import actions, alertes as mod_alertes, historique, reporting
+from act import actions, alertes as mod_alertes, gestion, historique, pointage, reporting
+from ui_gestion import onglet_gestion, onglet_pointage
 
 st.set_page_config(page_title="ACT - Conduite d'activités", page_icon="📡", layout="wide")
 
@@ -107,6 +108,9 @@ with st.sidebar:
     f_resp = st.multiselect("Responsable", options("responsable"))
     f_presta = st.multiselect("Prestataire", options("prestataire"))
     inclure_termines = st.checkbox("Inclure les sites terminés", value=True)
+    derives_en_alerte = st.checkbox("Dérives budget dans les alertes", value=True,
+                                    help="Ajoute les sites qui consomment plus d'heures que leur avancement ne le justifie "
+                                         "aux alertes et au plan d'actions.")
 
 sites = sites_tous
 for col, valeurs in [("projet", f_projet), ("region", f_region), ("responsable", f_resp), ("prestataire", f_presta)]:
@@ -116,6 +120,14 @@ if not inclure_termines:
     sites = sites[~sites["termine"]]
 
 alertes = mod_alertes.detecter(sites, cfg, precedent)
+
+# Pointage et contrôle de gestion (le journal est relu à chaque affichage : il change à chaque saisie).
+param_pt = pointage.parametres(cfg)
+journal = pointage.lire_journal(param_pt["fichier"])
+journal_val = gestion.valoriser(journal, cfg)
+synth_gestion = gestion.synthese_sites(sites, journal_val, cfg)
+if derives_en_alerte and not journal.empty:
+    alertes = mod_alertes.fusionner(alertes, gestion.alertes(synth_gestion))
 plan = actions.construire_plan(sites, alertes, cfg)
 kpi = reporting.indicateurs(sites, alertes)
 
@@ -132,7 +144,8 @@ for msg in extraction.avertissements:
     st.warning(msg, icon="⚠️")
 
 # --------------------------------------------------------------------------- onglets
-onglets = st.tabs(["📊 Tableau de bord", "🚨 Alertes", "✅ Plan d'actions", "📈 Évolution", "📄 Reporting", "🔎 Sites"])
+onglets = st.tabs(["📊 Tableau de bord", "🚨 Alertes", "✅ Plan d'actions", "📈 Évolution",
+                   "⏱️ Pointage", "💶 Contrôle de gestion", "📄 Reporting", "🔎 Sites"])
 
 # ---- Tableau de bord
 with onglets[0]:
@@ -254,16 +267,26 @@ with onglets[3]:
         st.session_state["evolution"] = evo
     st.caption(f"{len(photos)} photo(s) dans `{dossier_hist}`")
 
-# ---- Reporting
+# ---- Pointage
 with onglets[4]:
+    onglet_pointage(cfg, journal, sites_tous)
+
+# ---- Contrôle de gestion
+with onglets[5]:
+    onglet_gestion(cfg, journal_val, synth_gestion)
+
+# ---- Reporting
+with onglets[6]:
     st.subheader("Rapport d'avancement")
     st.write("Le rapport Excel contient : synthèse, répartition par étape, par région, par responsable, "
              "plan d'actions, alertes, évolution depuis la dernière photo et liste détaillée des sites "
-             "(avec les filtres actuellement appliqués).")
+             "(avec les filtres actuellement appliqués), ainsi que le contrôle de gestion et le journal des temps "
+             "quand des pointages existent.")
     evo = st.session_state.get("evolution")
     if evo is None and precedent is not None:
         evo = historique.comparer(sites, precedent)
-    contenu = reporting.export_excel(sites, alertes, plan, cfg, evo, source=extraction.source)
+    extra = gestion.feuilles(synth_gestion, journal_val) if not journal.empty else None
+    contenu = reporting.export_excel(sites, alertes, plan, cfg, evo, source=extraction.source, extra=extra)
     st.download_button("⬇️ Télécharger le rapport Excel", contenu,
                        file_name=f"ACT_reporting_{datetime.now():%Y%m%d_%H%M}.xlsx",
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary")
@@ -272,7 +295,7 @@ with onglets[4]:
     st.dataframe(reporting.synthese_par(sites, alertes, "responsable"), hide_index=True, use_container_width=True)
 
 # ---- Sites
-with onglets[5]:
+with onglets[7]:
     recherche = st.text_input("Rechercher un site (code ou nom)")
     vue = sites
     if recherche:

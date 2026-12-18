@@ -6,3 +6,4 @@ data/historique/*
 !data/historique/.gitkeep
 data/extractions/
 .streamlit/secrets.toml
+data/pointage/

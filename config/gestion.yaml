@@ -1,0 +1,86 @@
+# ---------------------------------------------------------------------------
+# Pointage des temps et contrôle de gestion.
+# EXEMPLE TYPE : taux, budgets et collaborateurs sont fictifs, à remplacer.
+# ---------------------------------------------------------------------------
+
+pointage:
+  # Journal des temps (CSV « ; »). Relatif à la racine du projet ou absolu.
+  fichier: data/pointage/pointages.csv
+  # Durée théorique d'une journée (sert au taux de saisie et à l'occupation).
+  heures_jour: 7
+  # Au-delà, la journée est signalée dans les contrôles.
+  max_heures_jour: 10
+  # Pas de saisie (0.25 = quart d'heure).
+  pas_heures: 0.25
+
+# Coût horaire chargé par profil (€/h).
+profils:
+  Chargé d'affaires: 55
+  Négociateur: 50
+  Bureau d'études: 60
+  Conducteur de travaux: 52
+  Autre: 45
+
+# Collaborateurs proposés à la saisie. Un nom saisi hors liste prend le profil « Autre ».
+# taux_horaire (facultatif) remplace le taux du profil.
+collaborateurs:
+  - {nom: CA Nord, profil: Chargé d'affaires}
+  - {nom: CA Sud, profil: Chargé d'affaires}
+  - {nom: CA Est, profil: Chargé d'affaires}
+  - {nom: CA Ouest, profil: Chargé d'affaires}
+  - {nom: CA Centre, profil: Chargé d'affaires}
+  - {nom: Négo 1, profil: Négociateur}
+  - {nom: Négo 2, profil: Négociateur}
+  - {nom: BE 1, profil: Bureau d'études}
+  - {nom: BE 2, profil: Bureau d'études}
+  - {nom: CTX 1, profil: Conducteur de travaux}
+  - {nom: CTX 2, profil: Conducteur de travaux}
+
+# Activités de pointage.
+#   imputable : true  = temps passé sur un site (un site doit être renseigné)
+#               false = temps interne (réunion, formation, absence...) sans site
+activites:
+  - {code: NEGO, libelle: Négociation / bail, imputable: true}
+  - {code: VT, libelle: Visite technique, imputable: true}
+  - {code: ETUDE, libelle: Études / APD, imputable: true}
+  - {code: SUIVI, libelle: Suivi chantier, imputable: true}
+  - {code: MES, libelle: Mise en service / réception, imputable: true}
+  - {code: ADMIN_SITE, libelle: Administratif site, imputable: true}
+  - {code: DEPL, libelle: Déplacement, imputable: true}
+  - {code: REUNION, libelle: Réunion interne, imputable: false}
+  - {code: FORMATION, libelle: Formation, imputable: false}
+  - {code: ABSENCE, libelle: Absence / congés, imputable: false}
+
+budgets:
+  # Budget par site selon le projet (colonne « projet » de l'extraction).
+  #   heures     : heures budgétées pour mener un site de bout en bout
+  #   prix_vente : chiffre d'affaires facturé pour le site (€)
+  par_projet:
+    Nouveau site 5G: {heures: 120, prix_vente: 9500}
+    Upgrade C10: {heures: 40, prix_vente: 3200}
+    Densification: {heures: 90, prix_vente: 7000}
+    Swap: {heures: 30, prix_vente: 2400}
+  defaut: {heures: 80, prix_vente: 6000}
+  # Fichier facultatif de budgets site par site (xlsx/csv « ; ») avec les colonnes
+  # site_id, heures, prix_vente. Il remplace le budget du projet pour les sites listés.
+  fichier: ~
+  # Part du budget consommée par chaque étape du workflow (en %, total ≈ 100).
+  # Sert à calculer la « valeur acquise » : budget des étapes terminées + moitié
+  # de l'étape en cours. Étapes non listées : part nulle.
+  repartition_etapes:
+    RECH: 15
+    VT: 10
+    CONC: 15
+    BAIL: 20
+    PREP: 10
+    TRAV: 15
+    MES: 5
+    RECEP: 10
+
+seuils:
+  # Écart (réalisé - valeur acquise) / valeur acquise au-delà duquel le site est « en dérive ».
+  derive_pct: 10
+  # Au-delà, la dérive est « critique ».
+  critique_pct: 30
+  # En dessous de ce budget consommé (h), on ne qualifie pas la dérive (trop tôt).
+  heures_min: 4
