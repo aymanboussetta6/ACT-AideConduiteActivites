@@ -31,6 +31,7 @@ scripts/deployment.sh       # installation d'une instance (voir docs/deployment/
 * [Règles de gestion](docs/business_rules/BUSINESS_RULES.md)
 * [Feuille de route](docs/DEVELOPMENT_ROADMAP.md)
 * [Déploiement, sauvegarde](docs/deployment/DEPLOYMENT.md)
+* [Organisation réelle et points à confirmer](docs/organisation/ORGANISATION.md)
 * [État du projet](PROJECT_STATUS.md)
 
 ## Règles de travail

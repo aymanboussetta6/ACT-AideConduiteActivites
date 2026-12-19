@@ -76,13 +76,16 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 | # | Sujet | Proposition |
 |---|---|---|
 | D1 | Correspondance des modèles avec les objets natifs (affaire = `project.project` étendu, intervention = `project.task`, commande = `sale.order`, pointage = `account.analytic.line` étendue) | **appliquée par défaut en phase 3** pour avancer (affaires, interventions, commandes) ; à confirmer avant la phase 5 (pointage). Détail : `docs/architecture/ARCHITECTURE.md` § 5 |
-| D2 | Signification et paramétrage du préfixe « NGT » des références d'affaires | en place : préfixe unique `NGT-AAAA-NNNN`, modifiable dans la séquence « Affaires ERP Télécom » ; à préciser : un préfixe par agence ou par type d'affaire ? |
+| D2 | Préfixe des références d'affaires | en place : `NGT-AAAA-NNNN`, modifiable dans la séquence « Affaires ERP Télécom ». **« NGT » correspond au sous-traitant Next Generation Telecom** : quel préfixe pour les affaires de PJ Telecom (ex. `PJT-2027-0001`) ? |
 | D3 | Emplacement du code : le socle est provisoirement dans le dossier `telecom-erp-2027/` du dépôt ACT | créer le dépôt `telecom-erp-2027` et y transférer l'historique |
 | D4 | Facture électronique (émission obligatoire pour les PME en septembre 2027) : si Odoo émet les factures, elles doivent passer par une plateforme agréée | soit `l10n_fr_pdp` d'Odoo (conditions commerciales à vérifier), soit émission par le logiciel comptable actuel à partir de l'export Odoo ; à trancher avec l'expert-comptable avant la phase 6 |
 | D5 | Licence des modules spécifiques | « Tous droits réservés », usage interne (fichier `LICENSE`) |
-| D7 | Organisation réelle : liste des directions, agences, centres de coûts et responsables | à fournir (saisie directe dans l'ERP ou fichier) |
+| D7 | Organisation réelle | **reçue le 19/12/2026** : PJ Telecom, agences Rosny-sous-Bois et Villepinte, sous-traitants (Next Generation Telecom…), Intercom Consulting (Tunis), 5 métiers. Correspondance et points à confirmer : `docs/organisation/ORGANISATION.md` |
 | D8 | Affaires sans commande : faut-il autoriser le lancement d'une affaire client sans commande confirmée ? | autorisé aujourd'hui (la marge affiche alors ses limites) |
 | D9 | Accès des clients au portail (suivi de leurs affaires) | désactivé par défaut ; activable affaire par affaire (visibilité du projet) |
+| D10 | Métiers (mobile, fibre, bornes électriques, vidéosurveillance, sécurité incendie) | recommandé : champ « Métier » obligatoire sur l'affaire + plan analytique « Métiers » (développement) ; alternative : centres de coûts agence × métier |
+| D11 | Intercom Consulting (Tunis), centre de coûts et sous-traitant | recommandé : entité de type agence « Intercom Consulting – Tunis » avec son centre de coûts ; dépend de son rôle et de son accès à l'ERP (RGPD hors UE) |
+| D12 | Contrats de maintenance (sécurité incendie, vidéosurveillance, bornes) | à préciser : existent-ils ? non prévus au cahier des charges |
 | D6 | Kit Odoo 19 réalisé précédemment (branche `claude/pointage-controle-gestion-skue3l`, dossier `erp-odoo/`) | remplacé par ce socle Odoo 20 ; le connecteur ACT ↔ Odoo de cette branche sera repris en phase 7 |
 
 ## Points bloquants
@@ -95,7 +98,7 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 
 ## Prochaines étapes
 
-1. Valider les décisions D1, D2, D8, D9 (et D3 à D7).
+1. Valider les décisions D1, D2, D8 à D12 (et D3 à D6) ; confirmer les codes des agences et le découpage des centres de coûts.
 2. Saisir l'organisation réelle (D7), les prestations et un premier BPU réel pour une démonstration.
 3. Phase 4 : `telecom_production` (déclarations de production, lignes au prix du BPU, techniciens, contrôle,
    validation, rejets) et `telecom_document` (justificatifs, DOE, photos).
