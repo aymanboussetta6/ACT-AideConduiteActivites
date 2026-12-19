@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menu racine de l'ERP Télécom : les autres modules y ajoutent leurs entrées. -->
+    <menuitem id="menu_telecom_root" name="ERP Télécom" sequence="5"
+              groups="group_telecom_user" web_icon="telecom_core,static/description/icon.png"/>
+
+    <menuitem id="menu_telecom_config" name="Configuration" parent="menu_telecom_root" sequence="100"
+              groups="group_telecom_admin"/>
+    <menuitem id="menu_telecom_activity" name="Types d'activités" parent="menu_telecom_config" sequence="10"
+              action="telecom_activity_action"/>
+
+    <menuitem id="menu_telecom_traceability" name="Traçabilité" parent="menu_telecom_root" sequence="90"
+              groups="group_telecom_finance"/>
+    <menuitem id="menu_telecom_audit_log" name="Journal d'audit" parent="menu_telecom_traceability" sequence="10"
+              action="telecom_audit_log_action"/>
+</odoo>

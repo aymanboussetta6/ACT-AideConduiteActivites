@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Groupes ERP Télécom.
+        Opérations (hiérarchie) : Collaborateur < Responsable d'affaires < Directeur des opérations < Direction générale.
+        Finance : Contrôle de gestion / DAF (la Direction générale l'hérite).
+        Administration : paramétrage des référentiels et consultation du journal d'audit.
+        Les règles de visibilité par agence et par affaire sont ajoutées par telecom_agency et telecom_project.
+    -->
+    <record id="module_category_telecom" model="ir.module.category">
+        <field name="name">ERP Télécom</field>
+        <field name="sequence">5</field>
+    </record>
+
+    <record id="privilege_telecom_operations" model="res.groups.privilege">
+        <field name="name">ERP Télécom – Opérations</field>
+        <field name="sequence">10</field>
+        <field name="category_id" ref="module_category_telecom"/>
+    </record>
+
+    <record id="privilege_telecom_finance" model="res.groups.privilege">
+        <field name="name">ERP Télécom – Finance</field>
+        <field name="sequence">20</field>
+        <field name="category_id" ref="module_category_telecom"/>
+    </record>
+
+    <record id="privilege_telecom_admin" model="res.groups.privilege">
+        <field name="name">ERP Télécom – Administration</field>
+        <field name="sequence">30</field>
+        <field name="category_id" ref="module_category_telecom"/>
+    </record>
+
+    <record id="group_telecom_user" model="res.groups">
+        <field name="name">Collaborateur</field>
+        <field name="comment">Équipes terrain et administratives : pointage et déclarations sur les affaires auxquelles ils sont affectés.</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_telecom_operations"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="group_telecom_project_manager" model="res.groups">
+        <field name="name">Responsable d'affaires</field>
+        <field name="comment">Gère ses affaires : commandes, sites, interventions, validation de la production et des heures.</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_telecom_operations"/>
+        <field name="implied_ids" eval="[(4, ref('group_telecom_user'))]"/>
+    </record>
+
+    <record id="group_telecom_operations_director" model="res.groups">
+        <field name="name">Directeur des opérations</field>
+        <field name="comment">Vision de toutes les affaires de ses agences : production, planning, équipes, retards.</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="privilege_telecom_operations"/>
+        <field name="implied_ids" eval="[(4, ref('group_telecom_project_manager'))]"/>
+    </record>
+
+    <record id="group_telecom_finance" model="res.groups">
+        <field name="name">Contrôle de gestion / DAF</field>
+        <field name="comment">Facturation, exports comptables, budgets, marges et journal d'audit.</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_telecom_finance"/>
+        <field name="implied_ids" eval="[(4, ref('group_telecom_user'))]"/>
+    </record>
+
+    <record id="group_telecom_management" model="res.groups">
+        <field name="name">Direction générale</field>
+        <field name="comment">Visibilité globale sur toutes les agences et toutes les affaires.</field>
+        <field name="sequence">40</field>
+        <field name="privilege_id" ref="privilege_telecom_operations"/>
+        <field name="implied_ids" eval="[(4, ref('group_telecom_operations_director')), (4, ref('group_telecom_finance'))]"/>
+    </record>
+
+    <record id="group_telecom_admin" model="res.groups">
+        <field name="name">Administrateur fonctionnel</field>
+        <field name="comment">Paramétrage des référentiels de l'ERP Télécom.</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_telecom_admin"/>
+        <field name="implied_ids" eval="[(4, ref('group_telecom_management'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+</odoo>

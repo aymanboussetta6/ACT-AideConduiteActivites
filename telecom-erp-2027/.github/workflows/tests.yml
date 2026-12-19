@@ -1,0 +1,14 @@
+# Tests Odoo des modules ERP Télécom, à chaque push et pull request.
+name: tests
+on:
+  push:
+    branches: [main, develop, 'feature/**', 'fix/**', 'release/**']
+  pull_request:
+jobs:
+  odoo-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests Odoo 20.0 / PostgreSQL 16
+        run: scripts/run_tests.sh
