@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_agency_view_search" model="ir.ui.view">
+        <field name="name">telecom.agency.view.search</field>
+        <field name="model">telecom.agency</field>
+        <field name="arch" type="xml">
+            <search string="Agences">
+                <field name="complete_name" string="Nom"/>
+                <field name="code"/>
+                <field name="manager_id"/>
+                <field name="parent_id" operator="child_of"/>
+                <filter string="Agences" name="filter_agency" domain="[('kind', '=', 'agency')]"/>
+                <filter string="Directions" name="filter_direction" domain="[('kind', '=', 'direction')]"/>
+                <separator/>
+                <filter string="Archivées" name="filter_inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Rattachement" name="group_parent" context="{'group_by': 'parent_id'}"/>
+                    <filter string="Type" name="group_kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="telecom_agency_view_list" model="ir.ui.view">
+        <field name="name">telecom.agency.view.list</field>
+        <field name="model">telecom.agency</field>
+        <field name="arch" type="xml">
+            <list string="Agences et directions">
+                <field name="code"/>
+                <field name="complete_name"/>
+                <field name="kind"/>
+                <field name="manager_id" widget="many2one_avatar_user"/>
+                <field name="cost_center_count" string="Centres de coûts"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="telecom_agency_view_form" model="ir.ui.view">
+        <field name="name">telecom.agency.view.form</field>
+        <field name="model">telecom.agency</field>
+        <field name="arch" type="xml">
+            <form string="Agence">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_cost_centers" type="object" class="oe_stat_button" icon="fa-sitemap"
+                                invisible="kind != 'agency'">
+                            <field name="cost_center_count" widget="statinfo" string="Centres de coûts"/>
+                        </button>
+                        <button name="action_open_employees" type="object" class="oe_stat_button" icon="fa-users"
+                                invisible="kind != 'agency'">
+                            <field name="employee_count" widget="statinfo" string="Employés"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archivée" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="ex. Agence Marseille"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="kind" widget="radio" options="{'horizontal': true}"/>
+                            <field name="parent_id"/>
+                        </group>
+                        <group>
+                            <field name="manager_id" widget="many2one_avatar_user"/>
+                            <field name="partner_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="cost_centers" string="Centres de coûts" invisible="kind != 'agency'">
+                            <field name="cost_center_ids" context="{'default_agency_id': id}">
+                                <list editable="bottom">
+                                    <field name="code"/>
+                                    <field name="name"/>
+                                    <field name="manager_id" widget="many2one_avatar_user"/>
+                                    <field name="analytic_account_id" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="children" string="Entités rattachées" invisible="kind != 'direction'">
+                            <field name="child_ids" readonly="1">
+                                <list>
+                                    <field name="code"/>
+                                    <field name="name"/>
+                                    <field name="kind"/>
+                                    <field name="manager_id" widget="many2one_avatar_user"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="users" string="Utilisateurs autorisés">
+                            <field name="user_ids" widget="many2many_tags_avatar"/>
+                        </page>
+                        <page name="notes" string="Notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="telecom_agency_action" model="ir.actions.act_window">
+        <field name="name">Agences et directions</field>
+        <field name="res_model">telecom.agency</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créer la première direction ou agence</p>
+            <p>Une direction regroupe des agences. Chaque agence a ses centres de coûts ; les affaires, la production et le pointage appartiennent à une agence.</p>
+        </field>
+    </record>
+</odoo>

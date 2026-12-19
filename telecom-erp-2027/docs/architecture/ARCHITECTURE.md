@@ -1,0 +1,166 @@
+# Architecture – ERP Télécom 2027
+
+Statut : **socle livré (phase 1)**. Les choix marqués **[À VALIDER]** sont des propositions qui attendent une
+décision (voir aussi `PROJECT_STATUS.md`).
+
+## 1. Décisions figées (cadrage validé)
+
+| Sujet | Décision |
+|---|---|
+| ERP | Odoo **Community 20.0** (image Docker officielle `odoo:20.0`, vérifiée : version 20.0 FINAL, Python 3.12) |
+| Base de données | PostgreSQL **16** (image officielle `postgres:16`) |
+| Hébergement | Serveur interne, Linux + Docker, accès par le réseau interne ou le VPN |
+| Développement | Claude Code, dépôt GitHub, branches `feature/*` → `develop` → `main` |
+| Comptabilité légale | Logiciel comptable actuel : Odoo **n'est pas** la comptabilité de référence |
+| Échanges externes | Fichiers (CSV, XLSX, XML, JSON) d'abord ; API REST et webhooks plus tard |
+| Organisation | **Une** société Odoo, plusieurs agences, plusieurs centres de coûts |
+| Production | Déclaration par affaire et par site **et** par technicien et par intervention |
+| Volumétrie | 20 à 50 utilisateurs, 5 M€ de CA en 2027, architecture prévue pour 10 M€ et plus |
+
+## 2. Trois référentiels, trois propriétaires
+
+```mermaid
+flowchart LR
+    subgraph OPS["Production opérateur (outils des donneurs d'ordre)"]
+        FMAPP[FMAPP] --- COS[COS]
+        ACT[ACT – pilotage chantiers]
+    end
+    subgraph ERP["Gestion opérationnelle – Odoo (référentiel central)"]
+        AFF[Affaires · commandes · sites] --> PROD[Production · pointage · achats]
+        PROD --> FACT[Facturation · contrôle de gestion]
+    end
+    subgraph COMPTA["Comptabilité légale – logiciel actuel"]
+        GL[Écritures · TVA · bilan]
+    end
+    OPS -- "imports (fichiers)" --> ERP
+    ERP -- "exports production" --> OPS
+    ERP -- "export factures / avoirs / règlements" --> COMPTA
+    COMPTA -- "import encaissements / rapprochement" --> ERP
+```
+
+Odoo est le référentiel central **de gestion**, mais ne devient pas propriétaire des données des outils opérateurs :
+chaque objet importé garde son identifiant externe, son système source, son empreinte et son statut de
+synchronisation (`telecom_exchange`). Aucun identifiant n'est supposé commun entre deux systèmes : les
+correspondances passent par des tables de mapping.
+
+## 3. Couches applicatives
+
+| Couche | Contenu | Où |
+|---|---|---|
+| 1. Interface | Odoo Web (responsive, utilisable sur smartphone), tableaux de bord | vues XML des modules, `telecom_dashboard` |
+| 2. Métiers | CRM & ventes, affaires, production, pointage, achats, facturation, contrôle de gestion, documents | `telecom_crm` … `telecom_document` |
+| 3. Services transverses | Numérotation, workflow, audit, notifications, import/export, reporting | `telecom_core`, `telecom_exchange` |
+| 4. Données | PostgreSQL (tables créées par l'ORM), filestore (pièces jointes), sauvegardes | `docker/`, `scripts/backup.sh` |
+
+Règles de construction :
+
+* **Jamais** de modification du cœur Odoo : tout est dans des addons (`addons/telecom/`).
+* **Pas de base SQL parallèle** : tous les objets sont des modèles de l'ORM Odoo.
+* **Réutiliser les objets natifs** quand ils correspondent au besoin (voir § 5), étendre plutôt que dupliquer.
+* Les connecteurs (FMAPP, COS, ACT, comptabilité) sont isolés dans `telecom_exchange` : un changement de format
+  chez un opérateur ne touche pas aux modèles métier.
+
+## 4. Socle `telecom_core` (livré)
+
+| Composant | Rôle | Utilisé par |
+|---|---|---|
+| Groupes et privilèges | Collaborateur < Responsable d'affaires < Directeur des opérations < Direction générale ; Contrôle de gestion / DAF ; Administrateur fonctionnel | tous les modules |
+| `telecom.audit.log` | Journal d'audit **inaltérable** (ni modification ni suppression, même en superutilisateur, via l'ORM) | tous les modules |
+| `telecom.audit.mixin` | Historise création, suppression et, champ par champ, les modifications des champs déclarés (anciennes et nouvelles valeurs lisibles) | modèles métier |
+| `telecom.workflow.mixin` | Transitions d'état autorisées, état modifiable seulement par les actions du workflow, états verrouillés, suppression contrôlée, commentaire de transition | production, pointage, facturation… |
+| `telecom.reference.mixin` | Numérotation automatique unique par `ir.sequence`, remise à zéro annuelle (ex. `NGT-2027-0001`) | affaires, déclarations, lots d'import… |
+| `telecom.activity` | Référentiel des types d'activités (production, études, déplacement, attente, formation, administratif) | pointage, production |
+
+Les règles « production facturée non modifiable » et « pas de double facturation » s'appuient sur le mixin de
+workflow : l'état *Facturé* est verrouillé et n'a aucune transition sortante (seul un avoir, objet distinct,
+pourra annuler).
+
+### Particularités d'Odoo 20 prises en compte
+
+* Les droits d'accès et les règles d'enregistrement sont unifiés dans **`ir.access`** (`security/ir.access.csv`
+  avec colonnes `operation` et `domain`) : une ligne avec groupe *ajoute* un droit, une ligne sans groupe
+  *restreint* pour tous. L'ancien `ir.model.access.csv` n'existe plus.
+* Groupes rattachés à des **privilèges** (`res.groups.privilege`) au lieu des catégories.
+* Contraintes SQL déclarées par `models.Constraint`, vues de liste `<list>`, attributs `invisible="…"`.
+
+### Organisation `telecom_agency` (livré)
+
+* Directions et agences dans un seul modèle hiérarchique (`telecom.agency`, `kind` = direction / agence).
+* Centres de coûts rattachés à une agence, chacun avec son compte analytique dans le plan « Centres de coûts ».
+* Visibilité par agence : lignes `ir.access` avec le domaine `[('agency_id', 'child_of', user.telecom_agency_ids.ids)]`
+  pour le profil Collaborateur et au-dessus, sans domaine pour la Direction générale. Points propres à Odoo 20 :
+  * les domaines évalués sont mis en cache **par utilisateur** (`_access_domain`, ormcache) : toute modification
+    des autorisations ou de la hiérarchie vide ce cache (`telecom.agency._invalidate_access_rules`) ;
+  * les droits d'écriture sont contrôlés **avant** la modification : le mixin revérifie après un changement
+    d'agence, pour interdire de déplacer un document hors de son périmètre.
+
+## 5. Correspondance modèle logique → objets Odoo [À VALIDER]
+
+Le cahier des charges autorise la réutilisation des objets natifs. Proposition :
+
+| Modèle logique (cahier des charges) | Implémentation proposée | Raison |
+|---|---|---|
+| `telecom.project` (affaire) | **`project.project` étendu** (`_inherit`) + compte analytique natif | le pointage natif (`account.analytic.line`), les tâches et l'analytique y sont déjà rattachés |
+| `telecom.project.task` (intervention) | **`project.task` étendu** (site, équipe, technicien responsable) | planning, affectation, pointage par tâche natifs |
+| `telecom.project.site` | nouveau modèle | n'existe pas dans Odoo |
+| `telecom.project.order` (commande client) | **`sale.order`** lié à l'affaire + référence externe opérateur | devis, BPU, facturation natifs |
+| `telecom.timesheet` / `.line` | **`account.analytic.line` étendue** (site, intervention, activité, horaires, pauses, statut de validation, coût figé) | évite un second pointage ; la validation des heures (Enterprise) est réécrite dans `telecom_timesheet` |
+| `telecom.employee.cost` | nouveau modèle (coût horaire chargé par période de validité) | `hr.employee.hourly_cost` n'est pas historisé |
+| `telecom.cost.center` | nouveau modèle lié à un compte analytique du plan « Centres de coûts » | analytique native pour les montants, modèle propre pour l'agence, le responsable, la hiérarchie |
+| `telecom.service`, `telecom.price.list`, `.line` (BPU) | nouveaux modèles ; chaque prestation pointe vers un article `product.product` de type service | versions de BPU par client et par période, codes opérateur ; la facture reste une facture Odoo standard |
+| `purchase.order`, `account.move`, `account.payment` | natifs, étendus (affaire, centre de coûts, lien production ↔ ligne de facture) | |
+
+## 6. Modules et dépendances
+
+```mermaid
+flowchart TD
+    CORE[telecom_core ✅] --> AGENCY[telecom_agency]
+    CORE --> CRM[telecom_crm]
+    AGENCY --> PROJECT[telecom_project]
+    CRM --> PROJECT
+    PROJECT --> PROD[telecom_production]
+    PROJECT --> TIME[telecom_timesheet]
+    PROJECT --> PUR[telecom_purchase]
+    PROJECT --> DOC[telecom_document]
+    PROD --> DOC
+    PROD --> BILL[telecom_billing]
+    PROD --> EXCHANGE[telecom_exchange]
+    PUR --> CONTROL[telecom_cost_control]
+    TIME --> CONTROL
+    BILL --> CONTROL
+    CONTROL --> DASH[telecom_dashboard]
+    EXCHANGE --> DASH
+```
+
+Dépendances natives prévues : `telecom_agency` → `analytic`, `hr` ; `telecom_crm` → `crm`, `sale_management` ;
+`telecom_project` → `project`, `sale_project` ; `telecom_timesheet` → `hr_timesheet` ; `telecom_purchase` →
+`purchase`, `project_purchase` ; `telecom_billing` → `account`, `l10n_fr_account`. Elles seront confirmées
+module par module (aucune dépendance circulaire).
+
+## 7. Infrastructure
+
+```
+Utilisateurs (LAN / VPN) ──HTTPS──► Nginx ──► Odoo 20 (workers) ──► PostgreSQL 16
+                                      │            │
+                                      │            └─ filestore (volume odoo-data)
+                                      └─ /web/database/* bloqué
+```
+
+* Un seul `docker/docker-compose.yml` pour tous les environnements ; chaque environnement a son `.env`
+  (`COMPOSE_PROJECT_NAME`, ports, base, secrets) : développement, tests, préproduction, production.
+* Odoo n'écoute que sur `127.0.0.1` ; seuls les ports Nginx (80 → redirection, 443) sont exposés, idéalement
+  uniquement sur l'interface du réseau interne ou du VPN (`HTTP_BIND`).
+* Gestionnaire de bases désactivé (`list_db = False`) et bloqué par Nginx ; secrets générés et stockés dans
+  `.env` (droits 600, jamais versionné).
+* Sauvegarde nocturne (base + pièces jointes + empreintes SHA-256), copie hors serveur, test de restauration
+  automatisable (`scripts/restore.sh --verify`).
+* Supervision : `docker compose ps` / journaux conteneurs dans un premier temps ; une sonde externe (Uptime Kuma
+  ou l'outil existant de l'entreprise) est à prévoir en phase 8.
+
+## 8. Sécurité et données
+
+* Accès par profil (groupes du socle) ; visibilité par agence et par affaire via des lignes `ir.access` avec
+  domaine (`telecom_agency`, `telecom_project`). La direction générale voit tout.
+* Toute modification financière ou opérationnelle importante est historisée dans le journal d'audit.
+* Aucune donnée réelle dans le dépôt ni dans les tests ; fichiers d'exemple anonymisés uniquement.
+* Double authentification recommandée pour tous les comptes (native Odoo).

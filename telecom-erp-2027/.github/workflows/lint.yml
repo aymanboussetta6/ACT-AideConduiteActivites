@@ -1,0 +1,21 @@
+# Contrôles de qualité : Python (ruff), XML bien formé, scripts shell (shellcheck).
+name: lint
+on:
+  push:
+  pull_request:
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install ruff==0.8.6
+      - name: Python
+        run: ruff check addons tests scripts
+      - name: XML
+        run: |
+          find addons tests -name '*.xml' -print0 | xargs -0 -n1 python -c "import sys, xml.dom.minidom as m; m.parse(sys.argv[1])"
+      - name: Shell
+        run: shellcheck -x scripts/*.sh

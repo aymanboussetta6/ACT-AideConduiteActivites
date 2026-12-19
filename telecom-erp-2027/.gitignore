@@ -1,0 +1,17 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+config/odoo.conf
+docker/nginx/certs/*
+!docker/nginx/certs/.gitkeep
+
+# Sauvegardes et données
+backups/
+*.dump
+*.tar.gz
+
+# Python
+__pycache__/
+*.pyc
+.ruff_cache/

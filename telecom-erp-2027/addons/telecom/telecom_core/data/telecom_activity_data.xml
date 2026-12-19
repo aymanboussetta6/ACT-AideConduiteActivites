@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Types d'activités de départ : modifiables par l'administrateur fonctionnel (noupdate). -->
+    <data noupdate="1">
+        <record id="activity_field_production" model="telecom.activity">
+            <field name="name">Production terrain</field>
+            <field name="code">PROD</field>
+            <field name="category">production</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="activity_study" model="telecom.activity">
+            <field name="name">Études / bureau d'études</field>
+            <field name="code">ETUD</field>
+            <field name="category">study</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="activity_travel" model="telecom.activity">
+            <field name="name">Déplacement</field>
+            <field name="code">DEPL</field>
+            <field name="category">travel</field>
+            <field name="is_productive" eval="False"/>
+            <field name="sequence">30</field>
+        </record>
+        <record id="activity_waiting" model="telecom.activity">
+            <field name="name">Attente / aléa chantier</field>
+            <field name="code">ATTE</field>
+            <field name="category">waiting</field>
+            <field name="is_productive" eval="False"/>
+            <field name="is_billable" eval="False"/>
+            <field name="sequence">40</field>
+        </record>
+        <record id="activity_training" model="telecom.activity">
+            <field name="name">Formation / habilitation</field>
+            <field name="code">FORM</field>
+            <field name="category">training</field>
+            <field name="is_productive" eval="False"/>
+            <field name="is_billable" eval="False"/>
+            <field name="sequence">50</field>
+        </record>
+        <record id="activity_admin" model="telecom.activity">
+            <field name="name">Administratif</field>
+            <field name="code">ADMI</field>
+            <field name="category">admin</field>
+            <field name="is_productive" eval="False"/>
+            <field name="is_billable" eval="False"/>
+            <field name="sequence">60</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Installation ou mise à jour d'une instance ERP Télécom (développement, préproduction ou production).
+#   scripts/deployment.sh            installe (première fois) ou met à jour les modules ERP Télécom
+#   scripts/deployment.sh --no-backup   sans sauvegarde préalable (déconseillé en production)
+# Relançable sans risque : une base existante est conservée et seulement mise à jour.
+# shellcheck source=scripts/lib.sh
+source "$(dirname "$0")/lib.sh"
+cd "$ROOT" || exit 1
+
+if [ ! -f .env ]; then
+  cp .env.example .env && chmod 600 .env
+  echo "Fichier .env créé à partir de .env.example : l'adapter (SERVER_NAME, COMPANY_NAME…), puis relancer."
+  exit 1
+fi
+
+# 1. Secrets générés une fois, conservés dans .env (jamais dans Git).
+gen() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32 || true; }
+for v in POSTGRES_PASSWORD ODOO_MASTER_PASSWORD ADMIN_PASSWORD; do
+  if grep -q "^$v=$" .env; then sed -i "s|^$v=$|$v=$(gen)|" .env; log "secret $v généré dans .env"; fi
+done
+chmod 600 .env
+load_env
+
+# 2. Configuration Odoo.
+sed -e "s|__DB_NAME__|${DB_NAME}|g" -e "s|__ADMIN_PASSWD__|${ODOO_MASTER_PASSWORD}|" \
+    -e "s|__WORKERS__|${ODOO_WORKERS:-4}|" config/odoo.conf.example > config/odoo.conf
+chmod 644 config/odoo.conf
+
+# 3. Certificat HTTPS : auto-signé si aucun certificat n'est fourni (à remplacer par celui de l'autorité interne).
+if [ ! -f docker/nginx/certs/server.crt ]; then
+  log "certificat auto-signé pour ${SERVER_NAME}"
+  openssl req -x509 -nodes -newkey rsa:2048 -days 825 -subj "/CN=${SERVER_NAME}" \
+    -addext "subjectAltName=DNS:${SERVER_NAME}" \
+    -keyout docker/nginx/certs/server.key -out docker/nginx/certs/server.crt 2>/dev/null
+  chmod 600 docker/nginx/certs/server.key
+fi
+
+# 4. Image et base.
+log "construction de l'image Odoo"
+"${COMPOSE[@]}" build --quiet odoo
+"${COMPOSE[@]}" up -d --wait db
+
+exists=$("${COMPOSE[@]}" exec -T db psql -U odoo -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'")
+odoo_run() { "${COMPOSE[@]}" run --rm -T -e COMPANY_NAME -e COMPANY_COUNTRY -e LANGUAGE -e TIMEZONE \
+               -e ADMIN_LOGIN -e ADMIN_PASSWORD odoo odoo "$@"; }
+
+if [ "$exists" != "1" ]; then
+  log "création de la base ${DB_NAME}"
+  odoo_run -d "$DB_NAME" -i base --load-language "$LANGUAGE" --stop-after-init --no-http
+  odoo_run shell -d "$DB_NAME" --no-http < scripts/odoo_shell/configure_company.py
+else
+  if [ "${1:-}" != "--no-backup" ]; then
+    log "sauvegarde avant mise à jour"
+    "$ROOT/scripts/backup.sh"
+  fi
+fi
+
+# 5. Modules : installation des manquants, mise à jour des modules ERP Télécom.
+log "installation des modules : ${ODOO_MODULES}"
+odoo_run -d "$DB_NAME" -i "$ODOO_MODULES" --stop-after-init --no-http
+missing=$("${COMPOSE[@]}" exec -T db psql -U odoo -d "$DB_NAME" -tAc \
+  "SELECT string_agg(m, ',') FROM unnest(string_to_array('${ODOO_MODULES}', ',')) AS m
+   WHERE trim(m) NOT IN (SELECT name FROM ir_module_module WHERE state = 'installed')")
+if [ -n "$missing" ]; then
+  echo "✘ Modules non installés : ${missing} (nom inconnu ou erreur d'installation, voir le journal ci-dessus)." >&2
+  exit 1
+fi
+telecom_installed=$("${COMPOSE[@]}" exec -T db psql -U odoo -d "$DB_NAME" -tAc \
+  "SELECT string_agg(name, ',') FROM ir_module_module WHERE name LIKE 'telecom\_%' AND state = 'installed'")
+if [ -n "$telecom_installed" ]; then
+  log "mise à jour : ${telecom_installed}"
+  odoo_run -d "$DB_NAME" -u "$telecom_installed" --stop-after-init --no-http
+fi
+
+# 6. Démarrage.
+"${COMPOSE[@]}" up -d
+log "ERP disponible : https://${SERVER_NAME} (sur le serveur : http://127.0.0.1:${ODOO_LOCAL_PORT:-8069})"
+log "connexion ${ADMIN_LOGIN} / mot de passe ADMIN_PASSWORD de .env (à changer, puis activer la double authentification)"
