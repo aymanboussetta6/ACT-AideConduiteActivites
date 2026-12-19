@@ -88,6 +88,9 @@ Il n'y a pas de gestion des droits : tout utilisateur de l'appli peut clôturer 
 
 ## Intégration Odoo (PJ Telecom)
 
+L'ERP lui-même (Odoo 19 Community auto-hébergé : ventes, achats, facturation, feuilles de temps, API) s'installe avec
+le kit du dossier [`erp-odoo/`](erp-odoo/README.md).
+
 Mode « **Odoo saisit, ACT pilote** » : les temps sont saisis dans les **feuilles de temps d'Odoo** (appli mobile,
 validation, droits d'Odoo) ; ACT les relit pour les contrôles, la dérive budget, les alertes et le reporting.
 Le journal interne d'ACT (onglet Pointage) n'est alors plus utilisé.

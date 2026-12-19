@@ -7,3 +7,8 @@ data/historique/*
 data/extractions/
 .streamlit/secrets.toml
 data/pointage/
+
+# ERP Odoo : secrets et données locales
+erp-odoo/.env
+erp-odoo/odoo.conf
+erp-odoo/sauvegardes/

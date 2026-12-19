@@ -184,7 +184,7 @@ def lire_temps(client: ClientOdoo, param: dict, depuis: pd.Timestamp | None = No
     motif = s.get("motif", r"^\s*([0-9A-Za-z]+)")
     source_site = s.get("source", "projet")
     internes = {normaliser_texte(p) for p in (param.get("projets_internes") or [])}
-    domaine: list = [("project_id", "!=", False)]
+    domaine: list = [("project_id", "!=", False), ("unit_amount", "!=", 0)]  # Odoo crée des lignes à 0 h à l'installation
     if depuis is not None:
         domaine.append(("date", ">=", pd.Timestamp(depuis).strftime("%Y-%m-%d")))
     disponibles = client.champs("account.analytic.line")

@@ -45,6 +45,8 @@ def donnees_initiales() -> dict:
              "unit_amount": 4.0, "amount": -192.0, "write_date": "2026-11-05 18:00:00"},
             {"id": 5, "date": "2025-01-10", "employee_id": 1, "project_id": 10, "task_id": 100, "name": "/",
              "unit_amount": 1.0, "amount": -40.0, "write_date": "2025-01-10 18:00:00"},
+            {"id": 7, "date": "2026-11-06", "employee_id": 3, "project_id": 12, "task_id": 102, "name": "Analysis",
+             "unit_amount": 0.0, "amount": 0.0, "write_date": "2026-11-06 18:00:00"},
             {"id": 6, "date": "2026-11-06", "employee_id": False, "project_id": False, "task_id": False,
              "name": "Écriture analytique comptable", "unit_amount": 0.0, "amount": -500.0, "write_date": False},
         ],
