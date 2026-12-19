@@ -117,3 +117,26 @@ class TestTelecomMixins(TransactionCase):
         log = self.logs(doc, 'write')
         self.assertEqual(log.field_name, 'amount')
         self.assertEqual((log.old_value, log.new_value), ('100.0', '150.5'))
+
+    # --- Options pour les modèles natifs ------------------------------------------------------
+
+    def test_options_for_native_models(self):
+        Partial = self.env['test.telecom.partial.document']
+        plain = Partial.create({'name': 'Non numéroté'})
+        numbered = Partial.create({'name': 'Numéroté', 'numbered': True})
+        self.assertFalse(plain.reference)
+        self.assertRegex(numbered.reference, r'^TST-\d{4}-\d{4}$')
+
+        # Champ d'état renommé : écriture directe interdite, transition historisée.
+        with self.assertRaises(UserError):
+            plain.write({'telecom_state': 'done'})
+        plain.telecom_set_state('done', comment='Terminé')
+        log = self.logs(plain, 'state')
+        self.assertEqual((log.field_name, log.old_value, log.new_value), ('telecom_state', 'Brouillon', 'Terminé'))
+
+        # Verrouillage limité aux champs déclarés.
+        plain.write({'description': 'Toujours modifiable'})
+        with self.assertRaises(UserError):
+            plain.write({'amount': 10.0})
+        with self.assertRaises(UserError):
+            plain.unlink()

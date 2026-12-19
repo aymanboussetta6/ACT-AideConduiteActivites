@@ -92,7 +92,10 @@ class TelecomAgency(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super().create([self._normalize_code(vals) for vals in vals_list])
+        agencies = super().create([self._normalize_code(vals) for vals in vals_list])
+        # La direction générale voit toutes les agences : la liste mise en cache doit être recalculée.
+        self._invalidate_access_rules()
+        return agencies
 
     def write(self, vals):
         result = super().write(self._normalize_code(vals))
@@ -100,10 +103,16 @@ class TelecomAgency(models.Model):
             self._invalidate_access_rules()
         return result
 
+    def unlink(self):
+        result = super().unlink()
+        self._invalidate_access_rules()
+        return result
+
     @api.model
     def _invalidate_access_rules(self):
         """Les domaines de droits par agence (``child_of user.telecom_agency_ids``) sont évalués puis mis en
         cache par utilisateur : à vider dès qu'une autorisation ou la hiérarchie change."""
+        self.env['res.users'].invalidate_model(['telecom_visible_agency_ids'])
         self.env.transaction.invalidate_access_cache()
         self.env.transaction.invalidate_ormcache()
 

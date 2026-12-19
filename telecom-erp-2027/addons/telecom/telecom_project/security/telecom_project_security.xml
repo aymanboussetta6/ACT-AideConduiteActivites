@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Les profils ERP Télécom donnent les droits Odoo nécessaires sur les projets et les ventes. -->
+    <record id="telecom_core.group_telecom_user" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('project.group_project_user'))]"/>
+    </record>
+    <record id="telecom_core.group_telecom_project_manager" model="res.groups">
+        <field name="implied_ids" eval="[
+            Command.link(ref('project.group_project_manager')),
+            Command.link(ref('sales_team.group_sale_salesman_all_leads')),
+        ]"/>
+    </record>
+</odoo>

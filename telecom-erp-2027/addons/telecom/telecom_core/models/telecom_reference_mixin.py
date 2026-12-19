@@ -9,6 +9,10 @@ class TelecomReferenceMixin(models.AbstractModel):
     du module, par exemple préfixe ``NGT-%(year)s-`` et 4 chiffres -> ``NGT-2027-0001``).
     Facultatif : ``_telecom_sequence_date_field`` pour numéroter selon une date métier
     (l'année de la commande par exemple) plutôt que la date du jour.
+
+    Sur un modèle natif dont seuls certains enregistrements sont numérotés (les projets qui sont des
+    affaires par exemple), redéfinir :meth:`_telecom_reference_required` et mettre ``default=False``
+    sur le champ ``reference``.
     """
     _name = 'telecom.reference.mixin'
     _description = 'Mixin de numérotation ERP Télécom'
@@ -23,6 +27,11 @@ class TelecomReferenceMixin(models.AbstractModel):
         'UNIQUE(reference)',
         'Cette référence existe déjà.',
     )
+
+    @api.model
+    def _telecom_reference_required(self, vals):
+        """Indique si l'enregistrement créé avec ces valeurs reçoit une référence."""
+        return True
 
     def _telecom_next_reference(self, vals):
         if not self._telecom_sequence_code:
@@ -41,6 +50,6 @@ class TelecomReferenceMixin(models.AbstractModel):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('reference', '/') in ('/', False, ''):
+            if vals.get('reference', '/') in ('/', False, '') and self._telecom_reference_required(vals):
                 vals['reference'] = self._telecom_next_reference(vals)
         return super().create(vals_list)

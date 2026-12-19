@@ -4,8 +4,8 @@
 |---|---|---|---|
 | 1 | `telecom_core` | Socle : groupes, journal d'audit, workflow, numérotation, types d'activités | ✅ livré |
 | 2 | `telecom_agency` | Agences, centres de coûts, hiérarchie, visibilité par agence | ✅ livré |
-| 3 | `telecom_crm` | Opérateurs, contrats, BPU, opportunités, devis | à développer (phases 3 et continue) |
-| 4 | `telecom_project` | Affaires, commandes, budgets, sites, interventions | à développer (phase 3) |
+| 3 | `telecom_crm` | Opérateurs, prestations, BPU versionnés (livré) ; opportunités, pipeline (à venir) | ✅ référentiel livré |
+| 4 | `telecom_project` | Affaires, commandes, budgets, sites, équipes, interventions | ✅ livré |
 | 5 | `telecom_production` | Déclarations de production, validation, rejets | à développer (phase 4) |
 | 6 | `telecom_timesheet` | Pointage, validation, coûts horaires historisés | à développer (phase 5) |
 | 7 | `telecom_purchase` | Achats et sous-traitance par affaire | à développer (phase 5) |

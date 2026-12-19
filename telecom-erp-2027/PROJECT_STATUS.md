@@ -1,15 +1,16 @@
 # État du projet – ERP Télécom 2027
 
-Mise à jour : 19/12/2026 · Phase en cours : **fin de la phase 2 (organisation : agences, centres de coûts)**
+Mise à jour : 19/12/2026 · Phase en cours : **fin de la phase 3 (affaires, commandes, référentiel BPU)**
 
 ## Modules
 
 | Module | Statut | Version | Tests |
 |---|---|---|---|
-| `telecom_core` | ✅ terminé | 20.0.1.0.0 | 15 tests du module + 11 tests des mixins (`test_telecom_core`) : 26/26 réussis |
-| `telecom_agency` | ✅ terminé | 20.0.1.0.0 | 17 tests du module + 9 tests de visibilité (`test_telecom_agency`) : 26/26 réussis |
-| `telecom_crm`, `telecom_project` | ⏭ prochains (phase 3) | – | – |
-| `telecom_production`, `telecom_document` | à développer (phase 4) | – | – |
+| `telecom_core` | ✅ terminé | 20.0.1.1.0 | 15 tests du module + 12 tests des mixins (`test_telecom_core`) : 27/27 réussis |
+| `telecom_agency` | ✅ terminé | 20.0.1.1.0 | 17 tests du module + 9 tests de visibilité (`test_telecom_agency`) : 26/26 réussis |
+| `telecom_crm` | ✅ partie référentielle (opérateurs, prestations, BPU) ; pipeline commercial à venir | 20.0.1.0.0 | 12/12 réussis |
+| `telecom_project` | ✅ terminé | 20.0.1.0.0 | 22/22 réussis (dont scénario financier et visibilité par agence) |
+| `telecom_production`, `telecom_document` | ⏭ prochains (phase 4) | – | – |
 | `telecom_timesheet`, `telecom_purchase` | à développer (phase 5) | – | – |
 | `telecom_billing`, `telecom_cost_control`, `telecom_dashboard` | à développer (phase 6) | – | – |
 | `telecom_exchange` | à développer (phase 7) | – | bloqué : fichiers d'exemple réels |
@@ -28,7 +29,7 @@ Mise à jour : 19/12/2026 · Phase en cours : **fin de la phase 2 (organisation 
 
 | Test | Résultat |
 |---|---|
-| `scripts/run_tests.sh` (installation des 2 modules et de leurs modules de test sur base neuve) : 52 tests du projet ; Odoo en compte 54 avec 2 suites JavaScript du module `web` | ✅ 0 échec, 0 erreur |
+| `scripts/run_tests.sh` (installation des 4 modules et de leurs modules de test sur base neuve) : 87 tests du projet ; Odoo en compte 89 avec 2 suites JavaScript du module `web` | ✅ 0 échec, 0 erreur |
 | Lint : ruff (Python), XML bien formé, shellcheck (scripts) | ✅ |
 | Déploiement complet `scripts/deployment.sh` (base neuve, langue française, société, modules) | ✅ |
 | Interface via Nginx en HTTPS : connexion, écrans « Types d'activités » et « Journal d'audit », sans erreur JavaScript | ✅ |
@@ -41,6 +42,8 @@ Mise à jour : 19/12/2026 · Phase en cours : **fin de la phase 2 (organisation 
 | Phase 2 : installation de `telecom_agency` sur une instance de la phase 1 (mise à jour réelle) | ✅ |
 | Phase 2 : arrêt du déploiement si un module demandé est inconnu | ✅ |
 | Phase 2, navigateur : création d'une direction, d'une agence et d'un centre de coûts (compte analytique créé), autorisations d'un utilisateur (onglet « ERP Télécom »), affectation d'un employé (agence et centre proposés automatiquement), refus d'un code en double ; aucune erreur JavaScript | ✅ |
+| Phase 3 : mise à jour réelle d'une instance de la phase 2 contenant des données (sauvegarde, installation de `telecom_crm` et `telecom_project`, montée de version du socle et des agences) | ✅ |
+| Phase 3, navigateur : création d'une affaire (numéro NGT-2026-0001, centre de coûts et BPU proposés automatiquement), budget initial, lancement (budget initial figé), listes affaires / BPU / sites / interventions / commandes / équipes, menus ; aucune erreur JavaScript | ✅ |
 
 ## Tests échoués
 
@@ -54,6 +57,13 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 * phase 2 : refus de supprimer un centre de coûts déjà imputé en analytique (la vérification ne voyait pas les
   imputations du plan « Centres de coûts ») : corrigé ;
 * phase 2 : `deployment.sh` continuait si un module demandé était introuvable : il s'arrête désormais.
+* phase 3 : **la direction générale ne voyait pas une agence créée pendant la session** (agences visibles gardées en
+  cache) : invalidation ajoutée ;
+* phase 3 : une affaire « à lancer » avec client ne pouvait pas être supprimée (accès portail créé automatiquement
+  par Odoo) ; les affaires sont désormais internes par défaut (pas d'accès portail automatique du client) ;
+* phase 3, écran : le client d'une nouvelle affaire était masqué (affaire non « facturable » par défaut) et le
+  budget révisé restait à 0 lors d'une saisie à l'écran : corrigés ;
+* avertissement de configuration Odoo (`log_db`) supprimé du modèle de configuration.
 
 ## Non vérifié dans cet environnement
 
@@ -65,23 +75,29 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 
 | # | Sujet | Proposition |
 |---|---|---|
-| D1 | Correspondance des modèles avec les objets natifs (affaire = `project.project` étendu, intervention = `project.task`, commande = `sale.order`, pointage = `account.analytic.line` étendue) | adopter (détail : `docs/architecture/ARCHITECTURE.md` § 5) |
-| D2 | Signification et paramétrage du préfixe « NGT » des références d'affaires | préciser : trigramme de la société ? un préfixe par agence ? |
+| D1 | Correspondance des modèles avec les objets natifs (affaire = `project.project` étendu, intervention = `project.task`, commande = `sale.order`, pointage = `account.analytic.line` étendue) | **appliquée par défaut en phase 3** pour avancer (affaires, interventions, commandes) ; à confirmer avant la phase 5 (pointage). Détail : `docs/architecture/ARCHITECTURE.md` § 5 |
+| D2 | Signification et paramétrage du préfixe « NGT » des références d'affaires | en place : préfixe unique `NGT-AAAA-NNNN`, modifiable dans la séquence « Affaires ERP Télécom » ; à préciser : un préfixe par agence ou par type d'affaire ? |
 | D3 | Emplacement du code : le socle est provisoirement dans le dossier `telecom-erp-2027/` du dépôt ACT | créer le dépôt `telecom-erp-2027` et y transférer l'historique |
 | D4 | Facture électronique (émission obligatoire pour les PME en septembre 2027) : si Odoo émet les factures, elles doivent passer par une plateforme agréée | soit `l10n_fr_pdp` d'Odoo (conditions commerciales à vérifier), soit émission par le logiciel comptable actuel à partir de l'export Odoo ; à trancher avec l'expert-comptable avant la phase 6 |
 | D5 | Licence des modules spécifiques | « Tous droits réservés », usage interne (fichier `LICENSE`) |
 | D7 | Organisation réelle : liste des directions, agences, centres de coûts et responsables | à fournir (saisie directe dans l'ERP ou fichier) |
+| D8 | Affaires sans commande : faut-il autoriser le lancement d'une affaire client sans commande confirmée ? | autorisé aujourd'hui (la marge affiche alors ses limites) |
+| D9 | Accès des clients au portail (suivi de leurs affaires) | désactivé par défaut ; activable affaire par affaire (visibilité du projet) |
 | D6 | Kit Odoo 19 réalisé précédemment (branche `claude/pointage-controle-gestion-skue3l`, dossier `erp-odoo/`) | remplacé par ce socle Odoo 20 ; le connecteur ACT ↔ Odoo de cette branche sera repris en phase 7 |
 
 ## Points bloquants
 
-* Phase 3 : décision D1 (correspondance avec les objets natifs) et D2 (préfixe « NGT ») ; BPU et exemple de commande opérateur anonymisés.
+* Phase 4 : exemples de déclarations de production et règles de contrôle / validation par opérateur ; DOE et photos types.
+* Import des BPU et des commandes opérateurs : fichiers réels anonymisés (le référentiel se saisit à la main d'ici là).
 * Dépôt `telecom-erp-2027` créé mais pas encore accessible depuis la session de développement (autorisation de l'application GitHub de Claude, ou nouvelle session avec ce dépôt sélectionné).
 * Phase 7 : fichiers d'échange réels anonymisés FMAPP, COS, ACT, logiciel comptable.
 * Mise en production : caractéristiques du serveur interne, nom DNS interne, solution VPN, cible des sauvegardes.
 
 ## Prochaines étapes
 
-1. Valider les décisions D1 à D7.
-2. Phase 3 : `telecom_project` (affaires NGT-AAAA-NNNN, commandes, budgets, sites, interventions) et référentiel BPU de `telecom_crm`.
-3. Constituer le dossier de fichiers réels anonymisés (BPU, commandes, exports FMAPP / COS / ACT, facture, export comptable, pointage).
+1. Valider les décisions D1, D2, D8, D9 (et D3 à D7).
+2. Saisir l'organisation réelle (D7), les prestations et un premier BPU réel pour une démonstration.
+3. Phase 4 : `telecom_production` (déclarations de production, lignes au prix du BPU, techniciens, contrôle,
+   validation, rejets) et `telecom_document` (justificatifs, DOE, photos).
+4. Constituer le dossier de fichiers réels anonymisés (BPU, commandes, exports FMAPP / COS / ACT, facture, export
+   comptable, pointage).

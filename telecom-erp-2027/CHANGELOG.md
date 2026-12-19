@@ -1,5 +1,23 @@
 # Journal des versions
 
+## 0.3.0 – 19/12/2026 – Phase 3 : affaires, commandes, référentiel BPU
+
+* Module `telecom_crm` 20.0.1.0.0 (partie référentielle) : opérateurs (contacts marqués, code unique),
+  prestations avec article de vente « service » automatique, BPU versionnés (brouillon → actif → clos, prix figés
+  une fois actifs, pas de chevauchement, nouvelle version qui clôt la précédente), prix des devis repris du BPU.
+* Module `telecom_project` 20.0.1.0.0 : affaires sur les projets Odoo (numéro NGT-AAAA-NNNN par séquence annuelle
+  modifiable, type client / interne, agence, centre de coûts, opérateur, BPU, conducteur de travaux, cycle de vie
+  historisé), budget de coûts par nature (initial figé au lancement, révisions historisées), marge prévisionnelle
+  avec ses limites, commandes clients contrôlées (affaire du même client obligatoire, n° de commande client
+  unique), sites, équipes, interventions (technicien ou équipe obligatoire), visibilité par agence des projets,
+  tâches, commandes et sites, données financières réservées.
+* `telecom_core` 20.0.1.1.0 : options des mixins pour les modèles natifs (champ d'état renommé, verrouillage
+  partiel, numérotation conditionnelle).
+* `telecom_agency` 20.0.1.1.0 : agences visibles de chaque utilisateur (`telecom_visible_agency_ids`), cache des
+  droits vidé aussi à la création ou suppression d'une agence.
+* Configuration Odoo : option `log_db` invalide retirée du modèle `config/odoo.conf.example`.
+* 35 nouveaux tests (87 au total).
+
 ## 0.2.0 – 19/12/2026 – Phase 2 : organisation
 
 * Module `telecom_agency` 20.0.1.0.0 : directions et agences hiérarchisées, centres de coûts avec compte analytique

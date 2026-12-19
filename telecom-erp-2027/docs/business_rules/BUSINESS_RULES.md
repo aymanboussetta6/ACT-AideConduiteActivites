@@ -5,10 +5,10 @@ que si son test passe.
 
 | ID | Règle | Module | Mécanisme | Statut |
 |---|---|---|---|---|
-| RG-01 | Une commande client est rattachée à un client et à une affaire | `telecom_project` | champ requis à la confirmation de `sale.order` | 🟡 |
-| RG-02 | Chaque affaire appartient à une agence et à un centre de coûts (le centre appartient à l'agence) | `telecom_agency` + `telecom_project` | `telecom.agency.mixin` : cohérence centre ∈ agence ✅ ; champs requis sur l'affaire 🟡 | ✅ mécanisme testé |
-| RG-03 | Chaque site est rattaché à une affaire | `telecom_project` | champ requis | 🟡 |
-| RG-04 | Chaque intervention a une équipe ou un technicien responsable | `telecom_project` | contrainte | 🟡 |
+| RG-01 | Une commande client est rattachée à un client et à une affaire | `telecom_project` | confirmation de `sale.order` refusée sans affaire, avec un projet standard, une affaire d'un autre client ou une affaire clôturée / annulée ; une commande confirmée garde son affaire | ✅ testé |
+| RG-02 | Chaque affaire appartient à une agence et à un centre de coûts (le centre appartient à l'agence) | `telecom_agency` + `telecom_project` | `telecom.agency.mixin` + contrainte sur l'affaire | ✅ testé |
+| RG-03 | Chaque site est rattaché à une affaire | `telecom_project` | champ requis, projet standard refusé, code unique par affaire | ✅ testé |
+| RG-04 | Chaque intervention a une équipe ou un technicien responsable | `telecom_project` | contrainte sur la tâche d'affaire (intervention) ; le site appartient à l'affaire de la tâche | ✅ testé |
 | RG-05 | Chaque déclaration de production est traçable (qui, quand, quoi, chaque changement d'état) | `telecom_core` + `telecom_production` | `telecom.workflow.mixin` + journal d'audit | ✅ socle testé |
 | RG-06 | Les heures sont rattachées à une affaire et, si nécessaire, à un site et une intervention | `telecom_timesheet` | champs + contraintes selon l'activité | 🟡 |
 | RG-07 | Les coûts sont affectés automatiquement au bon centre de coûts | `telecom_cost_control` | analytique dérivée de l'affaire | 🟡 |
@@ -24,13 +24,20 @@ que si son test passe.
 | RG-17 | Le coût horaire est historisé : un ancien pointage n'est jamais revalorisé au tarif actuel | `telecom_timesheet` | `telecom.employee.cost` par période + coût figé sur la ligne | 🟡 |
 | RG-18 | Aucune donnée externe intégrée sans contrôle (prévisualisation, doublons, rapport d'erreurs, validation) | `telecom_exchange` | lots d'import transactionnels | 🟡 |
 | RG-19 | Aucune double écriture comptable : Odoo exporte, le logiciel comptable reste la référence | `telecom_billing` | statut d'export par facture, rapprochement | 🟡 |
-| RG-20 | Une marge calculée sur des données incomplètes affiche ses limites | `telecom_cost_control` | indicateur de complétude (pointages non validés, achats non reçus…) | 🟡 |
+| RG-20 | Une marge calculée sur des données incomplètes affiche ses limites | `telecom_cost_control` | indicateur de complétude (pointages non validés, achats non reçus…) | 🟡 (indicateur « limites du calcul » sur l'affaire ✅ phase 3) |
 | RG-21 | Le journal d'audit ne peut être ni modifié ni supprimé | `telecom_core` | `write`/`unlink` refusés | ✅ testé |
-| RG-22 | Chaque utilisateur ne voit que les données de ses agences (une direction autorisée couvre ses agences) ; la direction générale voit tout | `telecom_core` + `telecom_agency` | groupes + lignes `ir.access` `child_of user.telecom_agency_ids` (testé sur un document factice) ; à poser sur chaque modèle métier | ✅ mécanisme testé |
+| RG-22 | Chaque utilisateur ne voit que les données de ses agences (une direction autorisée couvre ses agences) ; la direction générale voit tout | `telecom_core` + `telecom_agency` + modules métiers | groupes + lignes `ir.access` `child_of user.telecom_agency_ids` (modèles spécifiques) et restrictions sur `user.telecom_visible_agency_ids` (projets, tâches, commandes) | ✅ testé (affaires, interventions, commandes, sites) |
 | RG-23 | Un utilisateur ne peut ni créer un document dans une agence non autorisée, ni y déplacer un document | `telecom_agency` | contrôle des droits après écriture dans `telecom.agency.mixin` | ✅ testé |
 | RG-24 | Un retrait ou un ajout d'autorisation, ou un changement de rattachement d'agence, s'applique immédiatement | `telecom_agency` | invalidation du cache des droits | ✅ testé |
 | RG-25 | Chaque centre de coûts a un compte analytique dédié, tenu à jour automatiquement | `telecom_agency` | création et synchronisation automatiques | ✅ testé |
 | RG-26 | Un intérimaire ou un sous-traitant est rattaché à son entreprise d'origine | `telecom_agency` | contrainte sur l'employé | ✅ testé |
+| RG-27 | Un numéro de commande client n'est enregistré qu'une fois par client (hors commandes annulées) | `telecom_project` | contrainte sur `sale.order` | ✅ testé |
+| RG-28 | Un BPU actif est figé : un changement de prix passe par une nouvelle version, dont l'activation clôt la précédente | `telecom_crm` | workflow du BPU, lignes modifiables seulement en brouillon | ✅ testé |
+| RG-29 | Deux BPU actifs d'un même client, opérateur et contrat ne se chevauchent pas | `telecom_crm` | contrainte sur les dates | ✅ testé |
+| RG-30 | Le prix d'une prestation sur un devis vient du BPU de l'affaire, sinon du BPU actif du client à la date | `telecom_crm` + `telecom_project` | calcul du prix de la ligne de vente | ✅ testé |
+| RG-31 | Au lancement de l'affaire, le budget initial est figé ; les révisions sont historisées ; une affaire clôturée ou annulée n'est plus modifiable | `telecom_project` | contrôles sur les lignes de budget et workflow de l'affaire | ✅ testé |
+| RG-32 | Une affaire numérotée ne redevient pas un projet standard et ne se supprime qu'« à lancer » | `telecom_project` | workflow + contrôle d'écriture | ✅ testé |
+| RG-33 | Budgets, marges et prix des BPU sont réservés aux responsables d'affaires, à la direction et au contrôle de gestion | `telecom_crm` + `telecom_project` | groupes sur les champs et droits `ir.access` | ✅ testé |
 
 Cas à prévoir : un client peut valider une production **hors échange de fichiers** ; la preuve (courriel, PV,
 capture) est alors jointe et la validation saisie manuellement, avec le même historique (RG-05).
@@ -52,5 +59,7 @@ capture) est alors jointe et la validation saisie manuellement, avec le même hi
 | Marge prévisionnelle sur coût réel | 20 000 € |
 | Production acceptée non facturée (production acceptée − facturé) | 10 000 € |
 
-Marges opérationnelles, avant frais indirects non affectés. Ce scénario deviendra un test automatisé de
+Marges opérationnelles, avant frais indirects non affectés. La marge prévisionnelle initiale (25 000 €) est
+testée depuis la phase 3 (`telecom_project`, `test_financial_scenario` : commande confirmée de 100 × 1 000 € au
+prix du BPU, budget 45 000 + 30 000 €). Le reste du scénario deviendra un test automatisé de
 `telecom_cost_control` alimenté uniquement par commandes, déclarations, pointages et achats.

@@ -2,7 +2,7 @@
 
 Les tables PostgreSQL sont **créées et maintenues par l'ORM Odoo** à partir des modèles Python : aucune table
 n'est créée à la main. Ce document décrit les modèles ; la correspondance avec les objets natifs Odoo est
-expliquée dans `docs/architecture/ARCHITECTURE.md` § 5 **[À VALIDER]**.
+expliquée dans `docs/architecture/ARCHITECTURE.md` § 5 (appliquée depuis la phase 3, décision D1 à confirmer).
 
 Légende : ✅ livré · 🟡 spécifié, à développer · 🔒 contrainte en base · 📜 historisé dans le journal d'audit.
 
@@ -41,8 +41,8 @@ Lecture : Contrôle de gestion / DAF, Direction générale, Administrateur fonct
 | Mixin | Champs ajoutés | Comportement |
 |---|---|---|
 | `telecom.audit.mixin` | – | historise création, suppression et modifications des champs de `_telecom_audit_fields` |
-| `telecom.workflow.mixin` | – (le modèle définit `state`) | transitions `_telecom_state_transitions`, états initiaux, verrouillés, supprimables |
-| `telecom.reference.mixin` | `reference` (Char, 🔒 unique, non copiée) | numéro attribué par la séquence `_telecom_sequence_code` |
+| `telecom.workflow.mixin` | – (le modèle définit `state`, ou un autre champ désigné par `_telecom_state_field`) | transitions `_telecom_state_transitions`, états initiaux, verrouillés, supprimables ; `_telecom_locked_fields` pour ne figer que certains champs (modèles natifs) |
+| `telecom.reference.mixin` | `reference` (Char, 🔒 unique, non copiée) | numéro attribué par la séquence `_telecom_sequence_code` ; `_telecom_reference_required()` pour ne numéroter qu'une partie des enregistrements (affaires parmi les projets) |
 
 ## 2. Organisation – `telecom_agency` ✅
 
@@ -50,30 +50,40 @@ Lecture : Contrôle de gestion / DAF, Direction générale, Administrateur fonct
 |---|---|---|
 | `telecom.agency` 📜 | `name`, `code` (mis en majuscules), `kind` (direction / agence), `parent_id` (direction), `parent_path`, `complete_name` (« Direction Sud / Marseille »), `manager_id`, `partner_id` (adresse), `company_id`, `cost_center_ids`, `user_ids`, `active`, `note` | 🔒 code unique ; rattachement uniquement à une direction ; pas de boucle ; une entité qui a des rattachements reste une direction |
 | `telecom.cost.center` 📜 | `code` (majuscules), `name`, `agency_id`, `manager_id`, `analytic_account_id`, `company_id`, `active`, `description` | 🔒 code unique ; 🔒 un compte analytique par centre ; appartient à une agence (pas une direction) ; compte analytique créé automatiquement dans le plan « Centres de coûts » et synchronisé (nom, code, archivage) ; suppression refusée si des imputations analytiques existent |
-| `res.users` (extension) | `telecom_agency_ids` (agences ou directions autorisées, table `telecom_agency_res_users_rel`), `telecom_agency_id` (agence par défaut) | l'agence par défaut est une agence comprise dans les autorisations ; tout changement vide le cache des droits |
+| `res.users` (extension) | `telecom_agency_ids` (agences ou directions autorisées, table `telecom_agency_res_users_rel`), `telecom_agency_id` (agence par défaut), `telecom_visible_agency_ids` (calculé, non stocké : toutes les agences pour la direction générale, sinon les autorisées et leurs rattachées) | l'agence par défaut est une agence comprise dans les autorisations ; tout changement vide le cache des droits |
 | `hr.employee` (extension, via le mixin) | `agency_id`, `cost_center_id`, `telecom_staff_category` (salarié, intérimaire, sous-traitant), `telecom_supplier_id` (agence d'intérim ou sous-traitant) | entreprise d'origine obligatoire pour un intérimaire ou un sous-traitant ; distinct du type de contrat RH natif (`employee_type_id`) |
 | `telecom.agency.mixin` (abstrait) | `agency_id` (défaut : agence de l'utilisateur), `cost_center_id` (calculé : conservé s'il convient, sinon centre unique de l'agence) | centre de coûts ∈ agence ; agence et non direction ; après tout changement d'agence, le document doit rester dans le périmètre de l'utilisateur |
 | `account.analytic.plan` (donnée) | plan « Centres de coûts » (`telecom_agency.analytic_plan_cost_centers`) | |
 
-## 3. CRM et référentiels commerciaux – `telecom_crm` 🟡
+## 3. Référentiel commercial – `telecom_crm` ✅ (partie référentielle)
 
-| Modèle | Champs principaux | Contraintes |
+| Modèle | Champs | Contraintes et comportements |
 |---|---|---|
-| `res.partner` (extension) | est opérateur, code opérateur, identifiants externes | |
-| `telecom.operator` | partenaire, code, systèmes utilisés (FMAPP, COS…) | 🔒 code unique |
-| `telecom.service` | code prestation, libellé, unité, article `product.product` (service), activité | 🔒 code unique par opérateur |
-| `telecom.price.list` | client/opérateur, contrat, version, date début/fin, état | pas de chevauchement de périodes pour un même client et contrat |
-| `telecom.price.line` | BPU, prestation, prix unitaire, unité | 🔒 prestation unique par BPU |
+| `res.partner` (extension) | `telecom_is_operator`, `telecom_operator_code` (majuscules) | 🔒 code opérateur unique. Pas de modèle `telecom.operator` séparé : un opérateur est un contact marqué (règle « ne pas dupliquer un modèle natif ») |
+| `telecom.service` 📜 | `code` (majuscules), `name`, `uom_id`, `activity_id`, `product_id` (article service créé automatiquement), `description`, `active` | 🔒 code unique ; 🔒 un article par prestation ; nom, code, unité et archivage recopiés sur l'article |
+| `product.product` (extension) | `telecom_service_ids` (inverse) | |
+| `telecom.price.list` (BPU) 📜 | `name`, `partner_id` (client), `operator_id`, `contract_ref`, `version`, `previous_id`, `date_start`, `date_end`, `state` (brouillon / actif / clos), `company_id`, `line_ids`, `note` | workflow (mixin) : brouillon → actif → clos ; actif et clos figés (sauf fin de validité et notes) ; activation impossible sans prix ; pas de chevauchement entre BPU actifs d'un même client, opérateur et contrat ; nouvelle version = copie en brouillon, son activation clôt la précédente la veille |
+| `telecom.price.line` 📜 | `price_list_id`, `sequence`, `service_id`, `external_code` (code du BPU client), `name`, `uom_id` (de la prestation), `price_unit` | 🔒 prestation unique par BPU ; création, modification, suppression seulement si le BPU est en brouillon |
+| `sale.order` (extension) | `telecom_price_list_id` (BPU appliqué, proposé d'après l'affaire puis le client et la date) | changer de BPU sur un devis recalcule les prix |
+| `sale.order.line` (extension) | `telecom_price_line_id` (calculé) | prix unitaire repris du BPU (converti en unité et devise si besoin), sinon liste de prix Odoo |
 
-## 4. Affaires – `telecom_project` 🟡
+Hors périmètre phase 3 (CRM « en continu », priorité 2) : opportunités, pipeline, relances, import des BPU (formats à recevoir).
 
-| Modèle | Champs principaux | Contraintes |
+## 4. Affaires – `telecom_project` ✅
+
+| Modèle | Champs | Contraintes et comportements |
 |---|---|---|
-| `project.project` (extension = affaire) | `reference` (NGT-AAAA-NNNN), client, opérateur, agence, centre de coûts, responsable d'affaires, conducteur de travaux, budgets (vendu, production, sous-traitance, personnel), statut | 🔒 référence unique ; agence et centre de coûts requis ; centre de coûts ∈ agence 📜 |
-| `sale.order` (extension = commande) | affaire (requise à la confirmation), référence commande opérateur, BPU appliqué | unicité (client, référence opérateur) pour éviter les doublons d'import |
-| `telecom.project.budget` | affaire, nature (vendu, achats, RH, sous-traitance), montant initial, montant actualisé, date | 📜 |
-| `telecom.project.site` | code site, nom, adresse, coordonnées GPS, opérateur, affaire, statut | 🔒 code site unique par opérateur ; affaire requise |
-| `project.task` (extension = intervention) | site, équipe, technicien responsable, dates prévues | responsable requis |
+| `project.project` (extension = affaire) 📜 | `telecom_affair_type` (client / interne ; vide = projet standard), `reference` (NGT-AAAA-NNNN), `telecom_state` (à lancer, en cours, suspendue, travaux terminés, clôturée, annulée), `agency_id`, `cost_center_id`, `partner_id` (client), `telecom_operator_id`, `telecom_price_list_id`, `user_id` (responsable d'affaires), `telecom_works_manager_id` (conducteur de travaux), `telecom_client_ref`, `telecom_site_ids`, `telecom_budget_line_ids` ; calculés : commandes confirmées, montant commandé HT, budgets initial et révisé, marges et taux, limites du calcul | 🔒 référence unique, attribuée par la séquence `telecom.affair` (préfixe modifiable) ; agence et centre de coûts requis, client requis pour une affaire client ; workflow historisé ; affaire clôturée ou annulée : champs métier figés ; suppression seulement « à lancer » ; une affaire numérotée ne redevient pas un projet standard ; visibilité interne par défaut (pas d'accès portail automatique du client) ; indicateurs financiers réservés aux responsables et au contrôle de gestion |
+| `telecom.project.budget.line` 📜 | `project_id`, `agency_id` (stocké), `nature` (main-d'œuvre, sous-traitance, achats et matériel, engins et véhicules, déplacements, autres), `name`, `initial_amount`, `current_amount`, `note` (justification) | saisie sur une affaire uniquement ; à lancer : budget révisé = budget initial ; après lancement : initial figé, révisions historisées, plus de suppression ; affaire clôturée / annulée : figé |
+| `sale.order` (extension = commande client) | `project_id` (affaire, natif `sale_project`), `telecom_agency_id` (stocké, agence de l'affaire), `client_order_ref` (n° de commande du client, natif) | confirmation refusée sans affaire, avec un projet standard, une affaire d'un autre client, une affaire clôturée ou annulée ; une commande confirmée garde son affaire ; n° de commande client unique par client (hors commandes annulées) ; BPU de l'affaire prioritaire |
+| `telecom.project.site` 📜 | `name`, `code` (majuscules), `project_id`, `agency_id` (stocké), `partner_id`, `operator_ref`, `street`, `zip`, `city`, `latitude`, `longitude`, `status`, `task_ids`, `note`, `active` | 🔒 code unique par affaire ; affaire obligatoire ; coordonnées GPS valides |
+| `telecom.team` 📜 | `name`, `agency_id`, `cost_center_id` (mixin agence), `leader_id`, `member_ids` (employés), `active`, `note` | agence (pas direction) requise ; chef d'équipe parmi les membres |
+| `project.task` (extension = intervention) 📜 | `telecom_is_affair`, `telecom_agency_id` (stockés), `telecom_is_intervention` (coché par défaut sur une affaire), `telecom_site_id`, `telecom_technician_id`, `telecom_team_id`, `telecom_date_planned` | intervention : affaire, et technicien ou équipe, obligatoires ; le site appartient à l'affaire de la tâche |
+| `ir.sequence` (donnée) | `telecom_project.seq_telecom_affair` : `NGT-%(range_year)s-`, 4 chiffres, plages annuelles | |
+
+Visibilité par agence sur les modèles natifs : lignes de restriction `ir.access` (sans groupe) sur
+`project.project`, `project.task` et `sale.order`, fondées sur `user.telecom_visible_agency_ids` ; les projets,
+tâches et devis sans affaire ne sont pas restreints.
 
 ## 5. Production – `telecom_production` 🟡
 
@@ -138,6 +148,12 @@ erDiagram
     EMPLOYEE ||--o{ ANALYTIC_LINE : records
     TASK ||--o{ ANALYTIC_LINE : tracks
     PROJECT ||--o{ PURCHASE_ORDER : incurs
+    PARTNER ||--o{ PRICE_LIST : "BPU of"
+    PRICE_LIST ||--o{ PROJECT : "applies to"
+    PRICE_LIST ||--o{ SALE_ORDER : prices
+    PROJECT ||--o{ BUDGET_LINE : budgets
+    TEAM ||--o{ TASK : "responsible for"
+    EMPLOYEE ||--o{ TASK : "responsible for"
     PRICE_LIST ||--|{ PRICE_LINE : contains
     SERVICE ||--o{ PRICE_LINE : priced
     SERVICE ||--o{ PRODUCTION_LINE : declared

@@ -27,6 +27,5 @@ limit_request = 8192
 ; Journalisation : sortie standard du conteneur (docker compose logs odoo), niveau info.
 log_level = info
 log_handler = :INFO,werkzeug:WARNING
-log_db = False
 
 ; Données de démonstration : non chargées par défaut depuis Odoo 18 (option --with-demo pour les tests).

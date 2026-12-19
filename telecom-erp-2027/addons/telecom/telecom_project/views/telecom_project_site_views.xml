@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_project_site_view_list" model="ir.ui.view">
+        <field name="name">telecom.project.site.list</field>
+        <field name="model">telecom.project.site</field>
+        <field name="arch" type="xml">
+            <list string="Sites" decoration-muted="status == 'cancelled'" decoration-success="status == 'done'">
+                <field name="project_id"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="operator_ref" optional="show"/>
+                <field name="city"/>
+                <field name="agency_id" optional="show"/>
+                <field name="task_count" string="Interventions" optional="show"/>
+                <field name="status" widget="badge" decoration-info="status == 'in_progress'"
+                       decoration-success="status == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="telecom_project_site_view_form" model="ir.ui.view">
+        <field name="name">telecom.project.site.form</field>
+        <field name="model">telecom.project.site</field>
+        <field name="arch" type="xml">
+            <form string="Site">
+                <header>
+                    <field name="status" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_tasks" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <field name="task_count" widget="statinfo" string="Interventions"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archivé" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Nom du site"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id" options="{'no_create': True}"/>
+                            <field name="code"/>
+                            <field name="operator_ref"/>
+                            <field name="partner_id"/>
+                            <field name="agency_id"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="street"/>
+                            <field name="zip"/>
+                            <field name="city"/>
+                            <field name="latitude"/>
+                            <field name="longitude"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Accès, contraintes, contacts sur place…"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="telecom_project_site_view_search" model="ir.ui.view">
+        <field name="name">telecom.project.site.search</field>
+        <field name="model">telecom.project.site</field>
+        <field name="arch" type="xml">
+            <search string="Sites">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <field name="operator_ref"/>
+                <field name="city"/>
+                <field name="agency_id"/>
+                <filter name="filter_open" string="À réaliser ou en cours"
+                        domain="[('status', 'in', ['planned', 'in_progress'])]"/>
+                <filter name="inactive" string="Archivés" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_project" string="Affaire" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_agency" string="Agence" context="{'group_by': 'agency_id'}"/>
+                    <filter name="group_status" string="Avancement" context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="telecom_project_site_action" model="ir.actions.act_window">
+        <field name="name">Sites</field>
+        <field name="res_model">telecom.project.site</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créer un site</p>
+            <p>Les sites d'intervention de chaque affaire (adresse, référence opérateur, coordonnées GPS).</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,12 @@
+id,name,model_id,group_id/id,operation,domain
+access_telecom_service_user,Prestations : lecture,telecom.service,telecom_core.group_telecom_user,r,
+access_telecom_service_salesman,Prestations : lecture commerciaux,telecom.service,sales_team.group_sale_salesman,r,
+access_telecom_service_director,Prestations : gestion du référentiel,telecom.service,telecom_core.group_telecom_operations_director,crud,
+access_telecom_price_list_pm,BPU : lecture responsables d'affaires,telecom.price.list,telecom_core.group_telecom_project_manager,r,
+access_telecom_price_list_finance,BPU : lecture contrôle de gestion,telecom.price.list,telecom_core.group_telecom_finance,r,
+access_telecom_price_list_salesman,BPU : lecture commerciaux,telecom.price.list,sales_team.group_sale_salesman,r,
+access_telecom_price_list_director,BPU : gestion,telecom.price.list,telecom_core.group_telecom_operations_director,crud,
+access_telecom_price_line_pm,Prix des BPU : lecture responsables d'affaires,telecom.price.line,telecom_core.group_telecom_project_manager,r,
+access_telecom_price_line_finance,Prix des BPU : lecture contrôle de gestion,telecom.price.line,telecom_core.group_telecom_finance,r,
+access_telecom_price_line_salesman,Prix des BPU : lecture commerciaux,telecom.price.line,sales_team.group_sale_salesman,r,
+access_telecom_price_line_director,Prix des BPU : gestion,telecom.price.line,telecom_core.group_telecom_operations_director,crud,

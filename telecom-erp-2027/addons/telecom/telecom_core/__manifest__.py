@@ -11,7 +11,7 @@ Socle commun des modules ERP Télécom 2027.
 * Mixin de numérotation automatique par séquence (ex. NGT-2027-0001).
 * Référentiel des types d'activités.
 """,
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Services/ERP Télécom',
     'author': 'ERP Télécom 2027',
     'license': 'Other proprietary',

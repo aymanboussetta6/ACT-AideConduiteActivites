@@ -94,19 +94,42 @@ pourra annuler).
   * les droits d'écriture sont contrôlés **avant** la modification : le mixin revérifie après un changement
     d'agence, pour interdire de déplacer un document hors de son périmètre.
 
-## 5. Correspondance modèle logique → objets Odoo [À VALIDER]
+### Affaires `telecom_project` et référentiel `telecom_crm` (livrés)
 
-Le cahier des charges autorise la réutilisation des objets natifs. Proposition :
+* Une **affaire est un projet Odoo** dont le type d'affaire est renseigné ; les autres projets gardent le
+  fonctionnement standard. Le numéro NGT-AAAA-NNNN, le workflow d'affaire et la visibilité par agence ne
+  s'appliquent qu'aux affaires (options `_telecom_state_field`, `_telecom_locked_fields` et
+  `_telecom_reference_required()` ajoutées aux mixins du socle pour les modèles natifs).
+* Une **commande client est une commande de vente** Odoo liée à l'affaire (champ natif de `sale_project`) ; la
+  confirmation contrôle l'affaire, le client et l'unicité du numéro de commande client.
+* Une **intervention est une tâche** de l'affaire (site, technicien ou équipe, date prévue).
+* Les **prix viennent des BPU** : chaque prestation a son article de vente « service » ; le BPU de l'affaire (ou, à
+  défaut, le BPU actif du client) fixe le prix des lignes de devis. Devis, commandes et factures restent standard.
+* Visibilité des modèles natifs : lignes de **restriction** `ir.access` (sans groupe, donc appliquées à tous) sur
+  les projets, tâches et commandes, fondées sur `user.telecom_visible_agency_ids` (toutes les agences pour la
+  direction générale) ; elles ne restreignent que les enregistrements liés à une affaire.
+* Données financières (budgets, marges, prix des BPU) : champs et modèles réservés aux responsables d'affaires,
+  à la direction des opérations, au contrôle de gestion et à la direction générale.
+* Profils : Collaborateur ERP Télécom → Utilisateur Projet ; Responsable d'affaires → Administrateur Projet et
+  Commercial (tous les documents).
+
+## 5. Correspondance modèle logique → objets Odoo (appliquée en phase 3 – D1 à confirmer)
+
+Le cahier des charges autorise la réutilisation des objets natifs. Correspondance retenue (en place pour les
+affaires, commandes, interventions et le BPU depuis la phase 3 ; à confirmer par la décision D1) :
 
 | Modèle logique (cahier des charges) | Implémentation proposée | Raison |
 |---|---|---|
 | `telecom.project` (affaire) | **`project.project` étendu** (`_inherit`) + compte analytique natif | le pointage natif (`account.analytic.line`), les tâches et l'analytique y sont déjà rattachés |
 | `telecom.project.task` (intervention) | **`project.task` étendu** (site, équipe, technicien responsable) | planning, affectation, pointage par tâche natifs |
 | `telecom.project.site` | nouveau modèle | n'existe pas dans Odoo |
-| `telecom.project.order` (commande client) | **`sale.order`** lié à l'affaire + référence externe opérateur | devis, BPU, facturation natifs |
+| équipe d'intervention | nouveau modèle `telecom.team` (agence, chef d'équipe, membres) | les équipes RH natives (départements) ne correspondent pas aux équipes de chantier |
+| budget d'affaire | nouveau modèle `telecom.project.budget.line` (nature, initial figé, révisé historisé) | la budgétisation analytique native est réservée à Enterprise |
+| `telecom.project.order` (commande client) | **`sale.order`** lié à l'affaire ; n° de commande du client = champ natif « Référence client » | devis, BPU, facturation natifs |
 | `telecom.timesheet` / `.line` | **`account.analytic.line` étendue** (site, intervention, activité, horaires, pauses, statut de validation, coût figé) | évite un second pointage ; la validation des heures (Enterprise) est réécrite dans `telecom_timesheet` |
 | `telecom.employee.cost` | nouveau modèle (coût horaire chargé par période de validité) | `hr.employee.hourly_cost` n'est pas historisé |
 | `telecom.cost.center` | nouveau modèle lié à un compte analytique du plan « Centres de coûts » | analytique native pour les montants, modèle propre pour l'agence, le responsable, la hiérarchie |
+| opérateur | **`res.partner`** marqué opérateur (code unique) | pas de doublon des contacts |
 | `telecom.service`, `telecom.price.list`, `.line` (BPU) | nouveaux modèles ; chaque prestation pointe vers un article `product.product` de type service | versions de BPU par client et par période, codes opérateur ; la facture reste une facture Odoo standard |
 | `purchase.order`, `account.move`, `account.payment` | natifs, étendus (affaire, centre de coûts, lien production ↔ ligne de facture) | |
 
@@ -114,9 +137,9 @@ Le cahier des charges autorise la réutilisation des objets natifs. Proposition 
 
 ```mermaid
 flowchart TD
-    CORE[telecom_core ✅] --> AGENCY[telecom_agency]
-    CORE --> CRM[telecom_crm]
-    AGENCY --> PROJECT[telecom_project]
+    CORE[telecom_core ✅] --> AGENCY[telecom_agency ✅]
+    CORE --> CRM[telecom_crm ✅ référentiel]
+    AGENCY --> PROJECT[telecom_project ✅]
     CRM --> PROJECT
     PROJECT --> PROD[telecom_production]
     PROJECT --> TIME[telecom_timesheet]
@@ -132,10 +155,10 @@ flowchart TD
     EXCHANGE --> DASH
 ```
 
-Dépendances natives prévues : `telecom_agency` → `analytic`, `hr` ; `telecom_crm` → `crm`, `sale_management` ;
-`telecom_project` → `project`, `sale_project` ; `telecom_timesheet` → `hr_timesheet` ; `telecom_purchase` →
-`purchase`, `project_purchase` ; `telecom_billing` → `account`, `l10n_fr_account`. Elles seront confirmées
-module par module (aucune dépendance circulaire).
+Dépendances natives : `telecom_agency` → `analytic`, `hr` ✅ ; `telecom_crm` → `sale_management`, `uom` ✅ (`crm`
+au moment du pipeline commercial) ; `telecom_project` → `project`, `sale_project`, `hr` ✅ ;
+`telecom_timesheet` → `hr_timesheet` ; `telecom_purchase` → `purchase`, `project_purchase` ; `telecom_billing` →
+`account`, `l10n_fr_account`. Elles sont confirmées module par module (aucune dépendance circulaire).
 
 ## 7. Infrastructure
 

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_price_list_view_list" model="ir.ui.view">
+        <field name="name">telecom.price.list.list</field>
+        <field name="model">telecom.price.list</field>
+        <field name="arch" type="xml">
+            <list string="BPU" decoration-muted="state == 'closed'" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="operator_id"/>
+                <field name="contract_ref"/>
+                <field name="version"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="line_count" string="Prix"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'"
+                       decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="telecom_price_list_view_form" model="ir.ui.view">
+        <field name="name">telecom.price.list.form</field>
+        <field name="model">telecom.price.list</field>
+        <field name="arch" type="xml">
+            <form string="BPU">
+                <header>
+                    <button name="action_activate" type="object" string="Activer" class="btn-primary"
+                            invisible="state != 'draft'"
+                            confirm="Une fois actif, les prix de ce BPU ne pourront plus être modifiés. Continuer ?"/>
+                    <button name="action_new_version" type="object" string="Nouvelle version"
+                            invisible="state == 'draft'"/>
+                    <button name="action_close" type="object" string="Clore" invisible="state != 'active'"
+                            confirm="Clore ce BPU ? Il ne sera plus proposé sur les nouveaux devis."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="ex. BPU Opérateur – Région Sud 2027"
+                                   readonly="state != 'draft'"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="operator_id" readonly="state != 'draft'"/>
+                            <field name="contract_ref" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="version"/>
+                            <field name="previous_id" invisible="not previous_id"/>
+                            <field name="date_start" readonly="state != 'draft'"/>
+                            <field name="date_end" readonly="state == 'closed'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="lines" string="Prix">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="external_code"/>
+                                    <field name="service_id" options="{'no_create': True}"/>
+                                    <field name="name"/>
+                                    <field name="uom_id"/>
+                                    <field name="price_unit" widget="monetary"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="note" string="Notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="telecom_price_list_view_search" model="ir.ui.view">
+        <field name="name">telecom.price.list.search</field>
+        <field name="model">telecom.price.list</field>
+        <field name="arch" type="xml">
+            <search string="BPU">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="operator_id"/>
+                <field name="contract_ref"/>
+                <filter name="filter_active" string="Actifs" domain="[('state', '=', 'active')]"/>
+                <filter name="filter_draft" string="Brouillons" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_closed" string="Clos" domain="[('state', '=', 'closed')]"/>
+                <group>
+                    <filter name="group_partner" string="Client" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_operator" string="Opérateur" context="{'group_by': 'operator_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="telecom_price_list_action" model="ir.actions.act_window">
+        <field name="name">BPU</field>
+        <field name="res_model">telecom.price.list</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_active': 1, 'search_default_filter_draft': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créer un BPU</p>
+            <p>Bordereau de prix unitaires d'un client : les prix des prestations, figés une fois le BPU actif.</p>
+        </field>
+    </record>
+
+    <record id="telecom_price_line_view_list" model="ir.ui.view">
+        <field name="name">telecom.price.line.list</field>
+        <field name="model">telecom.price.line</field>
+        <field name="arch" type="xml">
+            <list string="Prix des BPU" create="false" edit="false">
+                <field name="price_list_id"/>
+                <field name="partner_id"/>
+                <field name="state"/>
+                <field name="external_code"/>
+                <field name="service_id"/>
+                <field name="uom_id"/>
+                <field name="price_unit" widget="monetary"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+</odoo>

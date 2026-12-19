@@ -8,7 +8,7 @@ avec une rentabilité mesurable par affaire, par agence et par collaborateur.
 
 | Dossier | Contenu |
 |---|---|
-| `addons/telecom/` | Modules Odoo spécifiques (`telecom_core` livré, 11 autres planifiés) |
+| `addons/telecom/` | Modules Odoo spécifiques (`telecom_core`, `telecom_agency`, `telecom_project` et référentiel `telecom_crm` livrés ; les autres planifiés) |
 | `docker/` | Image Odoo, `docker-compose.yml` (PostgreSQL, Odoo, Nginx HTTPS), surcouche développement |
 | `config/` | Modèle de configuration Odoo (`odoo.conf.example`) |
 | `scripts/` | `deployment.sh`, `backup.sh`, `restore.sh`, `run_tests.sh` |
