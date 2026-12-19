@@ -83,6 +83,17 @@ pourra annuler).
 * Groupes rattachés à des **privilèges** (`res.groups.privilege`) au lieu des catégories.
 * Contraintes SQL déclarées par `models.Constraint`, vues de liste `<list>`, attributs `invisible="…"`.
 
+### Organisation `telecom_agency` (livré)
+
+* Directions et agences dans un seul modèle hiérarchique (`telecom.agency`, `kind` = direction / agence).
+* Centres de coûts rattachés à une agence, chacun avec son compte analytique dans le plan « Centres de coûts ».
+* Visibilité par agence : lignes `ir.access` avec le domaine `[('agency_id', 'child_of', user.telecom_agency_ids.ids)]`
+  pour le profil Collaborateur et au-dessus, sans domaine pour la Direction générale. Points propres à Odoo 20 :
+  * les domaines évalués sont mis en cache **par utilisateur** (`_access_domain`, ormcache) : toute modification
+    des autorisations ou de la hiérarchie vide ce cache (`telecom.agency._invalidate_access_rules`) ;
+  * les droits d'écriture sont contrôlés **avant** la modification : le mixin revérifie après un changement
+    d'agence, pour interdire de déplacer un document hors de son périmètre.
+
 ## 5. Correspondance modèle logique → objets Odoo [À VALIDER]
 
 Le cahier des charges autorise la réutilisation des objets natifs. Proposition :

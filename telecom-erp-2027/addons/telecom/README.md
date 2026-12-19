@@ -3,7 +3,7 @@
 | Ordre | Module | Rôle | Statut |
 |---|---|---|---|
 | 1 | `telecom_core` | Socle : groupes, journal d'audit, workflow, numérotation, types d'activités | ✅ livré |
-| 2 | `telecom_agency` | Agences, centres de coûts, hiérarchie, visibilité par agence | à développer (phase 2) |
+| 2 | `telecom_agency` | Agences, centres de coûts, hiérarchie, visibilité par agence | ✅ livré |
 | 3 | `telecom_crm` | Opérateurs, contrats, BPU, opportunités, devis | à développer (phases 3 et continue) |
 | 4 | `telecom_project` | Affaires, commandes, budgets, sites, interventions | à développer (phase 3) |
 | 5 | `telecom_production` | Déclarations de production, validation, rejets | à développer (phase 4) |

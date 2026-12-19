@@ -6,7 +6,7 @@ que si son test passe.
 | ID | Règle | Module | Mécanisme | Statut |
 |---|---|---|---|---|
 | RG-01 | Une commande client est rattachée à un client et à une affaire | `telecom_project` | champ requis à la confirmation de `sale.order` | 🟡 |
-| RG-02 | Chaque affaire appartient à une agence et à un centre de coûts (le centre appartient à l'agence) | `telecom_project` | champs requis + contrainte | 🟡 |
+| RG-02 | Chaque affaire appartient à une agence et à un centre de coûts (le centre appartient à l'agence) | `telecom_agency` + `telecom_project` | `telecom.agency.mixin` : cohérence centre ∈ agence ✅ ; champs requis sur l'affaire 🟡 | ✅ mécanisme testé |
 | RG-03 | Chaque site est rattaché à une affaire | `telecom_project` | champ requis | 🟡 |
 | RG-04 | Chaque intervention a une équipe ou un technicien responsable | `telecom_project` | contrainte | 🟡 |
 | RG-05 | Chaque déclaration de production est traçable (qui, quand, quoi, chaque changement d'état) | `telecom_core` + `telecom_production` | `telecom.workflow.mixin` + journal d'audit | ✅ socle testé |
@@ -26,7 +26,11 @@ que si son test passe.
 | RG-19 | Aucune double écriture comptable : Odoo exporte, le logiciel comptable reste la référence | `telecom_billing` | statut d'export par facture, rapprochement | 🟡 |
 | RG-20 | Une marge calculée sur des données incomplètes affiche ses limites | `telecom_cost_control` | indicateur de complétude (pointages non validés, achats non reçus…) | 🟡 |
 | RG-21 | Le journal d'audit ne peut être ni modifié ni supprimé | `telecom_core` | `write`/`unlink` refusés | ✅ testé |
-| RG-22 | Chaque utilisateur ne voit que les données autorisées ; la direction voit tout | `telecom_core` + `telecom_agency` | groupes ✅ ; domaines par agence et affaire 🟡 | ✅ partiel |
+| RG-22 | Chaque utilisateur ne voit que les données de ses agences (une direction autorisée couvre ses agences) ; la direction générale voit tout | `telecom_core` + `telecom_agency` | groupes + lignes `ir.access` `child_of user.telecom_agency_ids` (testé sur un document factice) ; à poser sur chaque modèle métier | ✅ mécanisme testé |
+| RG-23 | Un utilisateur ne peut ni créer un document dans une agence non autorisée, ni y déplacer un document | `telecom_agency` | contrôle des droits après écriture dans `telecom.agency.mixin` | ✅ testé |
+| RG-24 | Un retrait ou un ajout d'autorisation, ou un changement de rattachement d'agence, s'applique immédiatement | `telecom_agency` | invalidation du cache des droits | ✅ testé |
+| RG-25 | Chaque centre de coûts a un compte analytique dédié, tenu à jour automatiquement | `telecom_agency` | création et synchronisation automatiques | ✅ testé |
+| RG-26 | Un intérimaire ou un sous-traitant est rattaché à son entreprise d'origine | `telecom_agency` | contrainte sur l'employé | ✅ testé |
 
 Cas à prévoir : un client peut valider une production **hors échange de fichiers** ; la preuve (courriel, PV,
 capture) est alors jointe et la validation saisie manuellement, avec le même historique (RG-05).

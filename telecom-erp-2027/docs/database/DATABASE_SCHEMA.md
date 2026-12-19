@@ -44,14 +44,16 @@ Lecture : Contrôle de gestion / DAF, Direction générale, Administrateur fonct
 | `telecom.workflow.mixin` | – (le modèle définit `state`) | transitions `_telecom_state_transitions`, états initiaux, verrouillés, supprimables |
 | `telecom.reference.mixin` | `reference` (Char, 🔒 unique, non copiée) | numéro attribué par la séquence `_telecom_sequence_code` |
 
-## 2. Organisation – `telecom_agency` 🟡
+## 2. Organisation – `telecom_agency` ✅
 
-| Modèle | Champs principaux | Contraintes |
+| Modèle | Champs | Contraintes et comportements |
 |---|---|---|
-| `telecom.agency` | code, nom, adresse, directeur (res.users), parent (hiérarchie/direction), actif | 🔒 code unique |
-| `telecom.cost.center` | code, nom, agence, responsable, compte analytique (plan « Centres de coûts »), actif | 🔒 code unique ; une agence → plusieurs centres, un centre → une agence |
-| `res.users` (extension) | agences autorisées, agence par défaut | règle `ir.access` : visibilité limitée aux agences autorisées |
-| `hr.employee` (extension) | agence, centre de coûts, type (salarié, intérimaire, sous-traitant) | |
+| `telecom.agency` 📜 | `name`, `code` (mis en majuscules), `kind` (direction / agence), `parent_id` (direction), `parent_path`, `complete_name` (« Direction Sud / Marseille »), `manager_id`, `partner_id` (adresse), `company_id`, `cost_center_ids`, `user_ids`, `active`, `note` | 🔒 code unique ; rattachement uniquement à une direction ; pas de boucle ; une entité qui a des rattachements reste une direction |
+| `telecom.cost.center` 📜 | `code` (majuscules), `name`, `agency_id`, `manager_id`, `analytic_account_id`, `company_id`, `active`, `description` | 🔒 code unique ; 🔒 un compte analytique par centre ; appartient à une agence (pas une direction) ; compte analytique créé automatiquement dans le plan « Centres de coûts » et synchronisé (nom, code, archivage) ; suppression refusée si des imputations analytiques existent |
+| `res.users` (extension) | `telecom_agency_ids` (agences ou directions autorisées, table `telecom_agency_res_users_rel`), `telecom_agency_id` (agence par défaut) | l'agence par défaut est une agence comprise dans les autorisations ; tout changement vide le cache des droits |
+| `hr.employee` (extension, via le mixin) | `agency_id`, `cost_center_id`, `telecom_staff_category` (salarié, intérimaire, sous-traitant), `telecom_supplier_id` (agence d'intérim ou sous-traitant) | entreprise d'origine obligatoire pour un intérimaire ou un sous-traitant ; distinct du type de contrat RH natif (`employee_type_id`) |
+| `telecom.agency.mixin` (abstrait) | `agency_id` (défaut : agence de l'utilisateur), `cost_center_id` (calculé : conservé s'il convient, sinon centre unique de l'agence) | centre de coûts ∈ agence ; agence et non direction ; après tout changement d'agence, le document doit rester dans le périmètre de l'utilisateur |
+| `account.analytic.plan` (donnée) | plan « Centres de coûts » (`telecom_agency.analytic_plan_cost_centers`) | |
 
 ## 3. CRM et référentiels commerciaux – `telecom_crm` 🟡
 

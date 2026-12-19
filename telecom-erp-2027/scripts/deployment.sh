@@ -58,6 +58,13 @@ fi
 # 5. Modules : installation des manquants, mise à jour des modules ERP Télécom.
 log "installation des modules : ${ODOO_MODULES}"
 odoo_run -d "$DB_NAME" -i "$ODOO_MODULES" --stop-after-init --no-http
+missing=$("${COMPOSE[@]}" exec -T db psql -U odoo -d "$DB_NAME" -tAc \
+  "SELECT string_agg(m, ',') FROM unnest(string_to_array('${ODOO_MODULES}', ',')) AS m
+   WHERE trim(m) NOT IN (SELECT name FROM ir_module_module WHERE state = 'installed')")
+if [ -n "$missing" ]; then
+  echo "✘ Modules non installés : ${missing} (nom inconnu ou erreur d'installation, voir le journal ci-dessus)." >&2
+  exit 1
+fi
 telecom_installed=$("${COMPOSE[@]}" exec -T db psql -U odoo -d "$DB_NAME" -tAc \
   "SELECT string_agg(name, ',') FROM ir_module_module WHERE name LIKE 'telecom\_%' AND state = 'installed'")
 if [ -n "$telecom_installed" ]; then

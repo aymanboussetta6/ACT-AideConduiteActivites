@@ -1,14 +1,14 @@
 # État du projet – ERP Télécom 2027
 
-Mise à jour : 19/12/2026 · Phase en cours : **fin de la phase 1 (audit, architecture, socle)**
+Mise à jour : 19/12/2026 · Phase en cours : **fin de la phase 2 (organisation : agences, centres de coûts)**
 
 ## Modules
 
 | Module | Statut | Version | Tests |
 |---|---|---|---|
 | `telecom_core` | ✅ terminé | 20.0.1.0.0 | 15 tests du module + 11 tests des mixins (`test_telecom_core`) : 26/26 réussis |
-| `telecom_agency` | ⏭ prochain (phase 2) | – | – |
-| `telecom_crm`, `telecom_project` | à développer (phase 3) | – | – |
+| `telecom_agency` | ✅ terminé | 20.0.1.0.0 | 17 tests du module + 9 tests de visibilité (`test_telecom_agency`) : 26/26 réussis |
+| `telecom_crm`, `telecom_project` | ⏭ prochains (phase 3) | – | – |
 | `telecom_production`, `telecom_document` | à développer (phase 4) | – | – |
 | `telecom_timesheet`, `telecom_purchase` | à développer (phase 5) | – | – |
 | `telecom_billing`, `telecom_cost_control`, `telecom_dashboard` | à développer (phase 6) | – | – |
@@ -28,7 +28,7 @@ Mise à jour : 19/12/2026 · Phase en cours : **fin de la phase 1 (audit, archit
 
 | Test | Résultat |
 |---|---|
-| `scripts/run_tests.sh` (installation de `telecom_core` + `test_telecom_core` sur base neuve) : 26 tests du projet ; Odoo en compte 28 avec 2 suites JavaScript du module `web` | ✅ 0 échec, 0 erreur |
+| `scripts/run_tests.sh` (installation des 2 modules et de leurs modules de test sur base neuve) : 52 tests du projet ; Odoo en compte 54 avec 2 suites JavaScript du module `web` | ✅ 0 échec, 0 erreur |
 | Lint : ruff (Python), XML bien formé, shellcheck (scripts) | ✅ |
 | Déploiement complet `scripts/deployment.sh` (base neuve, langue française, société, modules) | ✅ |
 | Interface via Nginx en HTTPS : connexion, écrans « Types d'activités » et « Journal d'audit », sans erreur JavaScript | ✅ |
@@ -38,11 +38,22 @@ Mise à jour : 19/12/2026 · Phase en cours : **fin de la phase 1 (audit, archit
 | Détection d'une sauvegarde corrompue (empreinte invalide) | ✅ |
 | Restauration complète puis redémarrage | ✅ |
 | Mise à jour d'une instance existante (sauvegarde préalable, `-u` des modules telecom) | ✅ |
+| Phase 2 : installation de `telecom_agency` sur une instance de la phase 1 (mise à jour réelle) | ✅ |
+| Phase 2 : arrêt du déploiement si un module demandé est inconnu | ✅ |
+| Phase 2, navigateur : création d'une direction, d'une agence et d'un centre de coûts (compte analytique créé), autorisations d'un utilisateur (onglet « ERP Télécom »), affectation d'un employé (agence et centre proposés automatiquement), refus d'un code en double ; aucune erreur JavaScript | ✅ |
 
 ## Tests échoués
 
-Aucun. (Le premier passage a révélé une erreur dans un test, pas dans le module : un menu racine sans
-sous-menu accessible est masqué par Odoo ; test corrigé.)
+Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le développement :
+
+* phase 1 : test erroné sur la visibilité d'un menu racine vide (le module était correct) ;
+* phase 2 : **un utilisateur pouvait déplacer un document vers une agence non autorisée** (Odoo 20 contrôle les
+  droits d'écriture avant la modification) : contrôle ajouté après écriture dans le mixin ;
+* phase 2 : **un changement d'autorisation ne s'appliquait qu'après redémarrage** (domaines de droits mis en cache
+  par utilisateur) : invalidation du cache ajoutée ;
+* phase 2 : refus de supprimer un centre de coûts déjà imputé en analytique (la vérification ne voyait pas les
+  imputations du plan « Centres de coûts ») : corrigé ;
+* phase 2 : `deployment.sh` continuait si un module demandé était introuvable : il s'arrête désormais.
 
 ## Non vérifié dans cet environnement
 
@@ -59,16 +70,18 @@ sous-menu accessible est masqué par Odoo ; test corrigé.)
 | D3 | Emplacement du code : le socle est provisoirement dans le dossier `telecom-erp-2027/` du dépôt ACT | créer le dépôt `telecom-erp-2027` et y transférer l'historique |
 | D4 | Facture électronique (émission obligatoire pour les PME en septembre 2027) : si Odoo émet les factures, elles doivent passer par une plateforme agréée | soit `l10n_fr_pdp` d'Odoo (conditions commerciales à vérifier), soit émission par le logiciel comptable actuel à partir de l'export Odoo ; à trancher avec l'expert-comptable avant la phase 6 |
 | D5 | Licence des modules spécifiques | « Tous droits réservés », usage interne (fichier `LICENSE`) |
+| D7 | Organisation réelle : liste des directions, agences, centres de coûts et responsables | à fournir (saisie directe dans l'ERP ou fichier) |
 | D6 | Kit Odoo 19 réalisé précédemment (branche `claude/pointage-controle-gestion-skue3l`, dossier `erp-odoo/`) | remplacé par ce socle Odoo 20 ; le connecteur ACT ↔ Odoo de cette branche sera repris en phase 7 |
 
 ## Points bloquants
 
-* Aucun pour la phase 2, hormis la liste des agences et centres de coûts (une liste fictive suffit pour démarrer).
+* Phase 3 : décision D1 (correspondance avec les objets natifs) et D2 (préfixe « NGT ») ; BPU et exemple de commande opérateur anonymisés.
+* Dépôt `telecom-erp-2027` créé mais pas encore accessible depuis la session de développement (autorisation de l'application GitHub de Claude, ou nouvelle session avec ce dépôt sélectionné).
 * Phase 7 : fichiers d'échange réels anonymisés FMAPP, COS, ACT, logiciel comptable.
 * Mise en production : caractéristiques du serveur interne, nom DNS interne, solution VPN, cible des sauvegardes.
 
 ## Prochaines étapes
 
-1. Valider les décisions D1 à D6.
-2. Phase 2 : `telecom_agency` (agences, centres de coûts, plan analytique, visibilité par agence, profils).
+1. Valider les décisions D1 à D7.
+2. Phase 3 : `telecom_project` (affaires NGT-AAAA-NNNN, commandes, budgets, sites, interventions) et référentiel BPU de `telecom_crm`.
 3. Constituer le dossier de fichiers réels anonymisés (BPU, commandes, exports FMAPP / COS / ACT, facture, export comptable, pointage).
