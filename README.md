@@ -86,6 +86,37 @@ et les onglets de gestion sont ajoutés au rapport Excel principal.
 Limite : si deux personnes modifient **la même ligne** du journal en même temps, la dernière enregistrée l'emporte.
 Il n'y a pas de gestion des droits : tout utilisateur de l'appli peut clôturer ou rouvrir un mois.
 
+## Intégration Odoo (PJ Telecom)
+
+Mode « **Odoo saisit, ACT pilote** » : les temps sont saisis dans les **feuilles de temps d'Odoo** (appli mobile,
+validation, droits d'Odoo) ; ACT les relit pour les contrôles, la dérive budget, les alertes et le reporting.
+Le journal interne d'ACT (onglet Pointage) n'est alors plus utilisé.
+
+| Odoo | ACT |
+|---|---|
+| Ligne de feuille de temps (`account.analytic.line` rattachée à un projet) | Pointage |
+| Projet (ou tâche) dont le nom commence par le code site, ex. « 750012 - SITE_75_0012 » | Site Fmapp |
+| Nom de la tâche, puis description de la ligne (mots-clés) | Activité |
+| Coût calculé par Odoo sur la ligne (coût horaire de l'employé) | Coût réalisé |
+| Projets listés dans `projets_internes` (Interne, congés…) | Temps interne |
+
+Mise en route :
+
+1. Dans Odoo, créer un utilisateur dédié (lecture sur Projet, Feuilles de temps, Employés) et une **clé API**
+   (Préférences > Sécurité du compte).
+2. Renseigner `url`, `base` (et `utilisateur` pour Odoo ≤ 18) dans `config/odoo.yaml`. La clé ne va **jamais**
+   dans ce fichier : variable d'environnement `ODOO_CLE_API`, ou `.streamlit/secrets.toml` (`[odoo]` `cle_api = "..."`).
+3. Vérifier la lecture : `python scripts/tester_odoo.py` (lecture seule) montre les codes site reconnus,
+   les activités déduites et les projets sans site ; ajuster `sites.motif`, `projets_internes` et `activites.mots_cles`.
+4. Passer `actif: true`. Le panneau latéral indique la source des temps ; « Relire Odoo » force une relecture
+   (sinon toutes les `cache_minutes`).
+
+Protocole : XML-RPC pour Odoo ≤ 18, API JSON-2 pour Odoo ≥ 19 (XML-RPC y est déprécié et sera retiré en 22) ;
+`protocole: auto` choisit selon la version du serveur.
+L'onglet Pointage affiche alors les contrôles, les temps lus et un **rapprochement sites / projets** (sites en cours
+sans projet Odoo, projets dont le code ne correspond à aucun site). Si `creation_projets.actif` vaut `true`, ACT peut
+y créer les projets manquants, après confirmation : c'est la seule écriture dans Odoo.
+
 ## Historique
 
 À chaque nouvelle version de l'extraction (contenu différent), une photo est enregistrée dans
@@ -104,8 +135,10 @@ act/historique.py    Photos et comparaison
 act/reporting.py     Indicateurs et export Excel
 act/pointage.py      Journal des temps, import, contrôles de saisie, jours ouvrés
 act/stockage.py      Base SQLite du journal et clôtures mensuelles
+act/odoo.py          Connecteur Odoo (XML-RPC / JSON-2) : temps, employés, projets
 act/gestion.py       Valorisation, budget vs réalisé, valeur acquise, atterrissage, marge
 ui_gestion.py        Onglets Pointage et Contrôle de gestion
-config/              mapping.yaml, workflow.yaml, regles.yaml, gestion.yaml
-tests/               Tests (pytest)
+config/              mapping.yaml, workflow.yaml, regles.yaml, gestion.yaml, odoo.yaml
+scripts/             Données d'exemple, diagnostic Odoo
+tests/               Tests (pytest, dont un faux serveur Odoo)
 ```

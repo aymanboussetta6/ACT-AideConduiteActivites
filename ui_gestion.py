@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from act import gestion, pointage
+from act import gestion, odoo, pointage
 from act.config import Config
 from act.stockage import JournalTemps, PeriodeCloturee
 
@@ -204,30 +204,7 @@ def onglet_pointage(cfg: Config, base: JournalTemps, journal: pd.DataFrame, site
 
     # ------------------------------------------------------------------ contrôles
     with controles:
-        debut, fin = _periode("Période contrôlée", "pt_periode_ctrl")
-        saisie_df = pointage.taux_saisie(journal, cfg, debut, fin)
-        anomalies = pointage.controles(journal, sites, cfg, debut, fin)
-        attendues = float(saisie_df["heures_attendues"].sum()) if not saisie_df.empty else 0.0
-        pointees = float(saisie_df["heures_pointees"].sum()) if not saisie_df.empty else 0.0
-        c = st.columns(4)
-        c[0].metric("Taux de saisie", f"{pointees / attendues * 100:.0f} %" if attendues else "-")
-        c[1].metric("Jours non pointés", int(saisie_df["jours_non_pointes"].sum()) if not saisie_df.empty else 0)
-        c[2].metric("Anomalies", len(anomalies))
-        c[3].metric("dont hautes / critiques", int(anomalies["gravite"].isin(["critique", "haute"]).sum()) if len(anomalies) else 0)
-        st.subheader("Taux de saisie par collaborateur")
-        st.dataframe(saisie_df, hide_index=True, use_container_width=True, column_config=_colonnes(
-            saisie_df,
-            taux_saisie_pct=st.column_config.ProgressColumn("Taux de saisie", format="%d %%", min_value=0, max_value=100),
-            taux_imputation_pct=st.column_config.NumberColumn("Imputation sites", format="%d %%"),
-            dates_non_pointees=st.column_config.TextColumn("Jours non pointés (dates)", width="large"),
-        ))
-        st.subheader("Anomalies")
-        if anomalies.empty:
-            st.success("Aucune anomalie de pointage sur la période.")
-        else:
-            st.dataframe(anomalies, hide_index=True, use_container_width=True, height=380,
-                         column_config=_colonnes(anomalies, date=st.column_config.DateColumn("Date", format="DD/MM/YYYY"),
-                                                 message=st.column_config.TextColumn("Détail", width="large")))
+        bloc_controles(cfg, journal, sites)
 
     # ------------------------------------------------------------------ import
     with import_tab:
@@ -262,6 +239,33 @@ def onglet_pointage(cfg: Config, base: JournalTemps, journal: pd.DataFrame, site
     # ------------------------------------------------------------------ clôture
     with cloture_tab:
         onglet_cloture(cfg, base, journal, sites)
+
+
+def bloc_controles(cfg: Config, journal: pd.DataFrame, sites: pd.DataFrame) -> None:
+    debut, fin = _periode("Période contrôlée", "pt_periode_ctrl")
+    saisie_df = pointage.taux_saisie(journal, cfg, debut, fin)
+    anomalies = pointage.controles(journal, sites, cfg, debut, fin)
+    attendues = float(saisie_df["heures_attendues"].sum()) if not saisie_df.empty else 0.0
+    pointees = float(saisie_df["heures_pointees"].sum()) if not saisie_df.empty else 0.0
+    c = st.columns(4)
+    c[0].metric("Taux de saisie", f"{pointees / attendues * 100:.0f} %" if attendues else "-")
+    c[1].metric("Jours non pointés", int(saisie_df["jours_non_pointes"].sum()) if not saisie_df.empty else 0)
+    c[2].metric("Anomalies", len(anomalies))
+    c[3].metric("dont hautes / critiques", int(anomalies["gravite"].isin(["critique", "haute"]).sum()) if len(anomalies) else 0)
+    st.subheader("Taux de saisie par collaborateur")
+    st.dataframe(saisie_df, hide_index=True, use_container_width=True, column_config=_colonnes(
+        saisie_df,
+        taux_saisie_pct=st.column_config.ProgressColumn("Taux de saisie", format="%d %%", min_value=0, max_value=100),
+        taux_imputation_pct=st.column_config.NumberColumn("Imputation sites", format="%d %%"),
+        dates_non_pointees=st.column_config.TextColumn("Jours non pointés (dates)", width="large"),
+    ))
+    st.subheader("Anomalies")
+    if anomalies.empty:
+        st.success("Aucune anomalie de pointage sur la période.")
+    else:
+        st.dataframe(anomalies, hide_index=True, use_container_width=True, height=380,
+                     column_config=_colonnes(anomalies, date=st.column_config.DateColumn("Date", format="DD/MM/YYYY"),
+                                             message=st.column_config.TextColumn("Détail", width="large")))
 
 
 def onglet_cloture(cfg: Config, base: JournalTemps, journal: pd.DataFrame, sites: pd.DataFrame) -> None:
@@ -306,6 +310,80 @@ def onglet_cloture(cfg: Config, base: JournalTemps, journal: pd.DataFrame, sites
         if choix in clotures.index and st.button("🔓 Rouvrir", key="pt_rouvrir"):
             base.rouvrir(choix)
             _succes(f"Mois {_libelle_mois(choix)} rouvert.")
+
+
+# =========================================================================== Pointage via Odoo
+def onglet_pointage_odoo(cfg: Config, param: dict, journal: pd.DataFrame, sites: pd.DataFrame,
+                         projets: pd.DataFrame | None, erreur: str | None, creer_projets) -> None:
+    """Mode Odoo : la saisie se fait dans les feuilles de temps d'Odoo ; ACT contrôle et rapproche."""
+    if msg := st.session_state.pop("pt_message", None):
+        st.success(msg, icon="✅")
+    if erreur:
+        st.error(f"Lecture Odoo impossible : {erreur}", icon="🔌")
+        return
+    st.info(f"Les temps sont saisis dans **Odoo** ({param.get('url')}) et relus ici toutes les "
+            f"{param.get('cache_minutes', 5)} min (bouton « Relire Odoo » dans le panneau latéral). "
+            "Pour corriger un pointage, modifiez-le dans Odoo.", icon="🔗")
+    controles, temps, rappro = st.tabs(["🔍 Contrôles", "📒 Temps Odoo", "🔗 Rapprochement sites / projets"])
+    with controles:
+        bloc_controles(cfg, journal, sites)
+    with temps:
+        debut, fin = _periode("Période", "odoo_periode")
+        acts = pointage.activites(cfg)
+        libelle_act = dict(zip(acts["code"], acts["libelle"]))
+        vue = journal[journal["date"].between(pd.Timestamp(debut), pd.Timestamp(fin))].sort_values("date", ascending=False)
+        vue = vue.assign(activite=vue["activite"].map(lambda a: libelle_act.get(a, a)))
+        st.caption(f"{len(vue)} ligne(s) · {vue['heures'].sum():g} h. L'activité ACT est déduite de la tâche ou de la "
+                   "description Odoo (mots-clés de config/odoo.yaml) ; le code site, du nom du projet.")
+        colonnes = ["date", "collaborateur", "projet_odoo", "tache_odoo", "site_id", "activite", "heures", "cout_odoo",
+                    "commentaire"]
+        st.dataframe(vue[[c for c in colonnes if c in vue.columns]], hide_index=True, use_container_width=True,
+                     height=480, column_config={
+                         "date": st.column_config.DateColumn("Date", format="DD/MM/YYYY"),
+                         "collaborateur": "Collaborateur", "projet_odoo": "Projet Odoo", "tache_odoo": "Tâche Odoo",
+                         "site_id": "Code site", "activite": "Activité ACT", "heures": "Heures",
+                         "cout_odoo": st.column_config.NumberColumn("Coût Odoo", format="%.2f €"),
+                         "commentaire": st.column_config.TextColumn("Description", width="large")})
+    with rappro:
+        if projets is None:
+            st.warning("Liste des projets Odoo indisponible.")
+            return
+        r = odoo.rapprocher(sites, projets)
+        c = st.columns(3)
+        c[0].metric("Projets Odoo reliés à un site", int(projets["site_id"].astype(str).isin(set(sites["site_id"].astype(str))).sum()))
+        c[1].metric("Sites en cours sans projet Odoo", len(r["sites_sans_projet"]))
+        c[2].metric("Projets Odoo sans site reconnu", len(r["projets_sans_site"]))
+        st.subheader("Projets Odoo dont le code ne correspond à aucun site Fmapp")
+        st.caption("Leurs temps ne sont imputés à aucun site : renommer le projet dans Odoo (code site en tête) "
+                   "ou l'ajouter aux projets internes de config/odoo.yaml.")
+        st.dataframe(r["projets_sans_site"].rename(columns={"id": "ID Odoo", "name": "Projet", "site_id": "Code lu"}),
+                     hide_index=True, use_container_width=True, height=220)
+        st.subheader("Sites en cours sans projet Odoo")
+        st.dataframe(r["sites_sans_projet"], hide_index=True, use_container_width=True, height=300,
+                     column_config=_colonnes(r["sites_sans_projet"]))
+        creation = param.get("creation_projets") or {}
+        if r["sites_sans_projet"].empty:
+            return
+        if not creation.get("actif"):
+            st.caption("La création automatique de projets dans Odoo est désactivée (creation_projets.actif "
+                       "dans config/odoo.yaml).")
+            return
+        modele = creation.get("modele_nom", "{site_id} - {site_nom}")
+        choix = st.multiselect("Sites pour lesquels créer un projet Odoo", r["sites_sans_projet"]["site_id"].tolist(),
+                               key="odoo_creation_sites")
+        if choix:
+            apercu = r["sites_sans_projet"][r["sites_sans_projet"]["site_id"].isin(choix)]
+            st.caption("Noms des projets créés : " + ", ".join(
+                modele.format(**{k: ("" if pd.isna(v) else v) for k, v in l.items()}) for _, l in apercu.head(5).iterrows())
+                + (" …" if len(apercu) > 5 else ""))
+            confirme = st.checkbox(f"Je confirme la création de {len(choix)} projet(s) dans Odoo", key="odoo_confirme")
+            if st.button("Créer dans Odoo", type="primary", disabled=not confirme, key="odoo_creer"):
+                try:
+                    ids = creer_projets(apercu)
+                except odoo.ErreurOdoo as exc:
+                    st.error(str(exc))
+                else:
+                    _succes(f"{len(ids)} projet(s) créé(s) dans Odoo.")
 
 
 # =========================================================================== Contrôle de gestion

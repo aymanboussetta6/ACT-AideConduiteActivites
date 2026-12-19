@@ -14,9 +14,9 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from act import charger, charger_config
-from act import actions, alertes as mod_alertes, gestion, historique, pointage, reporting
+from act import actions, alertes as mod_alertes, gestion, historique, odoo, pointage, reporting
 from act.stockage import JournalTemps
-from ui_gestion import onglet_gestion, onglet_pointage
+from ui_gestion import onglet_gestion, onglet_pointage, onglet_pointage_odoo
 
 st.set_page_config(page_title="ACT - Conduite d'activités", page_icon="📡", layout="wide")
 
@@ -39,6 +39,25 @@ def charger_depuis_chemin(chemin: str, mtime: float):
 @st.cache_data(show_spinner="Lecture du fichier importé…")
 def charger_depuis_octets(contenu: bytes, nom: str):
     return charger(contenu, config(), nom=nom)
+
+
+@st.cache_resource
+def parametres_odoo() -> dict:
+    return odoo.charger_parametres()
+
+
+def client_odoo() -> odoo.ClientOdoo:
+    return odoo.client_depuis_config(parametres_odoo(), odoo.cle_api(st.secrets))
+
+
+@st.cache_data(show_spinner="Lecture des temps dans Odoo…", ttl=int(parametres_odoo().get("cache_minutes", 5)) * 60)
+def lire_odoo(_jeton: int):
+    """Temps, employés et projets lus dans Odoo (mis en cache ; _jeton change pour forcer une relecture)."""
+    param = parametres_odoo()
+    client = client_odoo()
+    depuis = pd.Timestamp.now().normalize() - pd.DateOffset(months=int(param.get("historique_mois", 12)))
+    temps = odoo.lire_temps(client, param, depuis)
+    return temps, odoo.lire_employes(client), odoo.lire_projets(client, param), datetime.now(), client.protocole
 
 
 def mtime(chemin: Path) -> float:
@@ -124,10 +143,22 @@ alertes = mod_alertes.detecter(sites, cfg, precedent)
 
 # Pointage et contrôle de gestion (la base est relue à chaque affichage : d'autres personnes y saisissent).
 param_pt = pointage.parametres(cfg)
-base_temps = JournalTemps(param_pt["fichier"])
-journal = base_temps.lire()
-journal_val = gestion.valoriser(journal, cfg)
-synth_gestion = gestion.synthese_sites(sites, journal_val, cfg)
+param_odoo = parametres_odoo()
+source_odoo = bool(param_odoo.get("actif"))
+cfg_gestion, base_temps, projets_odoo, erreur_odoo = cfg, None, None, None
+if source_odoo:
+    try:
+        journal, employes_odoo, projets_odoo, lu_le, protocole = lire_odoo(st.session_state.get("odoo_jeton", 0))
+        if param_odoo.get("couts", "odoo") != "odoo":
+            journal = journal.drop(columns="cout_odoo")
+        cfg_gestion = odoo.config_avec_odoo(cfg, employes_odoo, journal)
+    except odoo.ErreurOdoo as exc:
+        erreur_odoo, journal = str(exc), pointage.journal_vide()
+else:
+    base_temps = JournalTemps(param_pt["fichier"])
+    journal = base_temps.lire()
+journal_val = gestion.valoriser(journal, cfg_gestion)
+synth_gestion = gestion.synthese_sites(sites, journal_val, cfg_gestion)
 if derives_en_alerte and not journal.empty:
     alertes = mod_alertes.fusionner(alertes, gestion.alertes(synth_gestion))
 plan = actions.construire_plan(sites, alertes, cfg)
@@ -135,6 +166,16 @@ kpi = reporting.indicateurs(sites, alertes)
 
 with st.sidebar:
     st.divider()
+    if source_odoo:
+        if erreur_odoo:
+            st.error("Temps : Odoo injoignable (détail dans l'onglet Pointage).", icon="🔌")
+        else:
+            st.caption(f"Temps : Odoo ({protocole}) · {len(journal)} lignes · lues à {lu_le:%H:%M}")
+        if st.button("🔄 Relire Odoo"):
+            st.session_state["odoo_jeton"] = st.session_state.get("odoo_jeton", 0) + 1
+            st.rerun()
+    else:
+        st.caption(f"Temps : journal ACT · {len(journal)} lignes")
     st.caption(f"Source : `{extraction.source}`")
     st.caption(f"Chargée le {extraction.date_chargement:%d/%m/%Y à %H:%M:%S} · {len(extraction.brut)} lignes")
     with st.expander("Contrôle des colonnes"):
@@ -271,11 +312,19 @@ with onglets[3]:
 
 # ---- Pointage
 with onglets[4]:
-    onglet_pointage(cfg, base_temps, journal, sites_tous)
+    if source_odoo:
+        def creer_projets(selection):
+            ids = odoo.creer_projets(client_odoo(), selection, param_odoo)
+            lire_odoo.clear()
+            return ids
+
+        onglet_pointage_odoo(cfg_gestion, param_odoo, journal, sites_tous, projets_odoo, erreur_odoo, creer_projets)
+    else:
+        onglet_pointage(cfg, base_temps, journal, sites_tous)
 
 # ---- Contrôle de gestion
 with onglets[5]:
-    onglet_gestion(cfg, journal_val, synth_gestion)
+    onglet_gestion(cfg_gestion, journal_val, synth_gestion)
 
 # ---- Reporting
 with onglets[6]:

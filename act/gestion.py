@@ -43,6 +43,10 @@ def valoriser(journal: pd.DataFrame, config: Config) -> pd.DataFrame:
     df["profil"] = df["collaborateur"].map(lambda n: taux.get(n, ("Autre", defaut))[0])
     df["taux_horaire"] = df["collaborateur"].map(lambda n: taux.get(n, ("Autre", defaut))[1]).astype(float)
     df["cout"] = (df["heures"] * df["taux_horaire"]).round(2)
+    if "cout_odoo" in df.columns:  # temps lus dans Odoo : on garde le coût calculé par Odoo quand il existe
+        odoo = pd.to_numeric(df["cout_odoo"], errors="coerce")
+        df["cout"] = odoo.where(odoo.notna() & (odoo != 0), df["cout"]).astype(float).round(2)
+        df["taux_horaire"] = (df["cout"] / df["heures"].where(df["heures"] > 0)).round(2).fillna(df["taux_horaire"])
     acts = pointage.activites(config).set_index("code")
     df["activite_libelle"] = df["activite"].map(acts["libelle"]).fillna(df["activite"])
     df["imputable"] = df["activite"].map(acts["imputable"]).fillna(df["site_id"].notna()).astype(bool)
