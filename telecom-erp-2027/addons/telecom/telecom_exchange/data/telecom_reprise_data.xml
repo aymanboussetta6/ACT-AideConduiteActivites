@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Connecteurs de reprise des données de référence (modèles de fichiers de l'ERP), créés en brouillon. -->
+<odoo noupdate="1">
+    <function model="telecom.connector" name="_telecom_create_reprise_connectors"/>
+</odoo>

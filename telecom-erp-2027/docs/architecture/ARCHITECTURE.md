@@ -227,7 +227,8 @@ flowchart TD
     PROJECT --> TIME[telecom_timesheet ✅]
     PROJECT --> PUR[telecom_purchase ✅]
     PROJECT --> DOC[telecom_document ✅]
-    PROJECT --> EXCHANGE[telecom_exchange ✅ moteur]
+    TIME --> EXCHANGE[telecom_exchange ✅ moteur]
+    PUR --> EXCHANGE
     PROD --> DOC
     PROD --> BILL[telecom_billing ✅]
     PUR --> CONTROL[telecom_cost_control ✅]
@@ -242,8 +243,9 @@ au moment du pipeline commercial) ; `telecom_project` → `project`, `sale_proje
 `telecom_timesheet` → `telecom_project`, `hr_timesheet` ✅ ; `telecom_purchase` → `telecom_project`, `purchase`,
 `project_purchase` ✅ ; `telecom_billing` → `telecom_production`, `l10n_fr_account` ✅ ;
 `telecom_cost_control` → `telecom_billing`, `telecom_timesheet`, `telecom_purchase` ✅ ; `telecom_dashboard` →
-`telecom_cost_control` ✅ ; `telecom_exchange` → `telecom_project` ✅ (indépendant de la facturation : il pourra
-alimenter production et heures dès que les formats réels seront connus). Aucune dépendance circulaire.
+`telecom_cost_control` ✅ ; `telecom_exchange` → `telecom_timesheet`, `telecom_purchase` ✅ (phase 8 : les connecteurs de reprise
+visent les coûts horaires et les sous-traitants ; indépendant de la facturation, il pourra alimenter production
+et heures dès que les formats réels seront connus). Aucune dépendance circulaire.
 
 ## 7. Infrastructure
 
@@ -262,8 +264,11 @@ Utilisateurs (LAN / VPN) ──HTTPS──► Nginx ──► Odoo 20 (workers) 
   `.env` (droits 600, jamais versionné).
 * Sauvegarde nocturne (base + pièces jointes + empreintes SHA-256), copie hors serveur, test de restauration
   automatisable (`scripts/restore.sh --verify`).
-* Supervision : `docker compose ps` / journaux conteneurs dans un premier temps ; une sonde externe (Uptime Kuma
-  ou l'outil existant de l'entreprise) est à prévoir en phase 8.
+* Supervision : `scripts/healthcheck.sh` (conteneurs, réponse HTTPS, disque, âge de la sauvegarde, connexions,
+  tâches planifiées, photographie des marges, certificat), planifié ou appelé par l'outil de supervision de
+  l'entreprise ; rotation des journaux des conteneurs (`docs/deployment/SUPERVISION.md`).
+* Sécurité réseau et applicative détaillée dans `docs/deployment/SECURITE.md` (limitation des connexions,
+  cookies sécurisés, mot de passe maître haché, service XML-RPC des bases bloqué).
 
 ## 8. Sécurité et données
 

@@ -158,6 +158,17 @@ class TestTelecomExchange(TelecomProjectCase):
         batch.action_preview()
         self.assertIn('attendu', batch.error_ids.message)
 
+    def test_lookup_domain(self):
+        """Le filtre de recherche est une liste littérale de conditions sur des champs existants."""
+        mapping = self.connector.mapping_ids.filtered(lambda m: m.source_column == 'Affaire')
+        for bad in ("__import__('os').system('id')", "[('champ_inconnu', '=', 1)]", "('state', '=', 'x')"):
+            with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                mapping.lookup_domain = bad
+        mapping.lookup_domain = "[('telecom_state', '=', 'cancelled')]"
+        batch = self.batch(self.csv([self.ref, 'F-1', 'Filtré', '']))
+        batch.action_preview()
+        self.assertEqual(batch.error_count, 1, "l'affaire n'est pas annulée : introuvable avec ce filtre")
+
     def test_xml_external_entities_ignored(self):
         content = (b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]>'
                    b'<r><site><Affaire>&x;</Affaire></site></r>')

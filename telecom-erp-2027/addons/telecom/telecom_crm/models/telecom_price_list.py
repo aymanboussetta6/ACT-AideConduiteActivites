@@ -126,6 +126,7 @@ class TelecomPriceList(models.Model):
         if self.search_count([('previous_id', '=', self.id)]):
             raise UserError(self.env._('Une version suivante de ce BPU existe déjà.'))
         new = self.copy({
+            'name': self.name,  # même nom : la version les distingue (Odoo ajouterait « (copy) »)
             'version': self.version + 1,
             'previous_id': self.id,
             'date_start': max(fields.Date.context_today(self), self.date_start + timedelta(days=1)),

@@ -1,3 +1,4 @@
+from ast import literal_eval
 from datetime import datetime
 
 from odoo import api, fields, models
@@ -21,7 +22,7 @@ class TelecomExternalMapping(models.Model):
     _order = 'connector_id, sequence, id'
 
     _telecom_audit_fields = ('source_column', 'target_field_id', 'required', 'transform', 'date_format',
-                             'lookup_field', 'default_value')
+                             'lookup_field', 'lookup_domain', 'default_value')
 
     connector_id = fields.Many2one('telecom.connector', string='Connecteur', required=True, ondelete='cascade',
                                    index=True)
@@ -40,9 +41,13 @@ class TelecomExternalMapping(models.Model):
                               help='Format Python des dates du fichier (les dates ISO AAAA-MM-JJ sont toujours lues).')
     lookup_field = fields.Char(string='Rechercher par',
                                help='Champ de l’enregistrement lié servant à le retrouver (ex. reference, code).')
+    lookup_domain = fields.Char(
+        string='Filtre de recherche',
+        help="Condition complémentaire pour retrouver l'enregistrement lié, au format Odoo, "
+             "ex. [('state', '=', 'draft')] pour ne viser que le BPU en brouillon.")
     default_value = fields.Char(string='Valeur par défaut')
 
-    @api.constrains('target_field_id', 'lookup_field')
+    @api.constrains('target_field_id', 'lookup_field', 'lookup_domain')
     def _check_lookup(self):
         for mapping in self:
             field = mapping.target_field_id
@@ -52,6 +57,24 @@ class TelecomExternalMapping(models.Model):
                     raise ValidationError(self.env._(
                         '%(column)s : indiquer le champ de recherche de « %(model)s ».',
                         column=mapping.source_column, model=comodel._description))
+            if mapping.lookup_domain:
+                try:
+                    domain = mapping._lookup_domain()
+                    self.env[field.relation].search(domain, limit=1)
+                except (ValueError, SyntaxError, TypeError, KeyError, AssertionError) as error:
+                    raise ValidationError(self.env._(
+                        '%(column)s : filtre de recherche invalide (%(error)s).',
+                        column=mapping.source_column, error=error)) from None
+
+    def _lookup_domain(self):
+        """Filtre complémentaire : une liste littérale de conditions (aucune expression évaluée)."""
+        self.ensure_one()
+        if not self.lookup_domain:
+            return []
+        domain = literal_eval(self.lookup_domain)
+        if not isinstance(domain, list):
+            raise ValueError(self.env._('une liste de conditions est attendue'))
+        return domain
 
     def _transform_text(self, raw):
         """Transformation du texte (espaces, casse), aussi appliquée aux colonnes clés."""
@@ -117,7 +140,7 @@ class TelecomExternalMapping(models.Model):
             raise ValueError(self.env._('« %(value)s » : valeur inconnue', value=value))
         if ftype == 'many2one':
             comodel = self.env[field_meta.relation]
-            records = comodel.search([(self.lookup_field, '=', value)], limit=2)
+            records = comodel.search([(self.lookup_field, '=', value)] + self._lookup_domain(), limit=2)
             if not records:
                 raise ValueError(self.env._('« %(value)s » introuvable (%(model)s)', value=value,
                                             model=comodel._description))

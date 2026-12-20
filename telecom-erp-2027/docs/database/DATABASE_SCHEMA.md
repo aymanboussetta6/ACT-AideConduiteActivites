@@ -147,13 +147,17 @@ budget.
 
 | Modèle | Rôle |
 |---|---|
-| `telecom.connector` | système (FMAPP, COS, ACT, comptabilité, autre), état (en attente de fichiers réels, brouillon, validé), modèle cible (parmi une liste autorisée : partenaires, sites, prestations), format (détection automatique, CSV, XLSX, XML, JSON), encodage, séparateur, ligne d'en-tête, chemin des enregistrements, colonnes clés, conduite face aux doublons (ignorer, mettre à jour), fichiers exemples |
-| `telecom.external.mapping` | colonne source → champ cible, obligatoire, transformation (espaces, majuscules, minuscules), format de date, champ de recherche pour un lien, valeur par défaut |
+| `telecom.connector` | système (FMAPP, COS, ACT, comptabilité, autre), état (en attente de fichiers réels, brouillon, validé), modèle cible (parmi une liste autorisée : partenaires, sites, prestations, lignes de BPU, employés, coûts horaires ; jamais de pièce financière), format (détection automatique, CSV, XLSX, XML, JSON), encodage, séparateur, ligne d'en-tête, chemin des enregistrements, colonnes clés, conduite face aux doublons (ignorer, mettre à jour), fichiers exemples |
+| `telecom.external.mapping` | colonne source → champ cible, obligatoire, transformation (espaces, majuscules, minuscules), format de date, champ de recherche pour un lien et filtre de recherche (domaine, contrôlé à l'enregistrement : ex. BPU en brouillon seulement), valeur par défaut |
 | `telecom.import.batch` / `.line` | lot IMP-AAAA-NNNN : fichier archivé, empreinte SHA-256, format détecté, lignes (valeurs brutes, valeurs converties, clé externe, état, messages), compteurs, rapport d'erreurs CSV, statut (brouillon, prévisualisé, intégré, échec, annulé) |
 | `telecom.integration.error` | anomalie d'un lot (ligne, colonne, message) |
 | `telecom.export.batch` | lot EXP-AAAA-NNNN : enregistrements du modèle cible (filtre), colonnes du mapping, fichier CSV ou JSON |
 | `telecom.external.reference` | (connecteur, modèle, clé externe) → enregistrement 🔒 unique ; lot d'origine, dates |
 | `telecom.sync.log` | historique inaltérable des échanges (dépôt, prévisualisation, intégration, échec, export) |
+
+Connecteurs de reprise (`system = reprise`, phase 8) : `REPRISE-TIERS`, `-PRESTATIONS`, `-BPU`, `-COLLABORATEURS`,
+`-COUTS`, `-SITES`, créés en brouillon avec leur fichier modèle (`telecom_exchange/data/reprise/`), voir
+`docs/recette/REPRISE_DONNEES.md`.
 
 Les API REST futures s'ajouteront comme une nouvelle source d'un lot (mêmes contrôles, mêmes références
 externes), sans toucher aux modèles métier.

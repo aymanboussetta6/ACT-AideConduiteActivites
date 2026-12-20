@@ -1,5 +1,28 @@
 # Journal des versions
 
+## 0.8.0 – 20/12/2026 – Phase 8 : recette, sécurité, performance, reprise, mise en production
+
+* Recette : module de test `test_telecom_acceptance` – chaîne de bout en bout couvrant les critères d'acceptation
+  1 à 13 du cahier des charges avec un utilisateur de chaque profil et d'une autre agence ; audit des droits (tous
+  les modèles, aucun accès portail ou public, aucun montant lisible par le technicien, modèles sensibles
+  réservés) ; procédure de reprise. Rapport : `docs/recette/RECETTE.md`.
+* Correction : une nouvelle version de BPU ne prend plus le nom « … (copy) » (`telecom_crm` 20.0.1.0.1).
+* Sécurité : mots de passe de 12 caractères (`auth_password_policy`), double authentification disponible et
+  activable pour tous (`auth_totp_mail`, `TOTP_POLICY`), blocage après 5 échecs, déconnexion après 12 h
+  d'inactivité (paramètres appliqués par `deployment.sh`) ; Nginx : limitation des tentatives de connexion,
+  cookie de session `Secure` / `SameSite`, version masquée, service XML-RPC des bases bloqué ; mot de passe maître
+  haché dans la configuration. `docs/deployment/SECURITE.md`.
+* Reprise de données (`telecom_exchange` 20.0.1.1.0) : six connecteurs `REPRISE-*` (tiers, prestations, prix des
+  BPU, collaborateurs, coûts horaires, sites) créés en brouillon avec leurs modèles de fichiers fictifs ; filtre de
+  recherche contrôlé sur les liens (ex. BPU en brouillon) ; le module dépend désormais du pointage et des achats.
+  `docs/recette/REPRISE_DONNEES.md`.
+* Performance : générateur de volumétrie fictive et mesures (`scripts/perf/`) ; 1 000 affaires, toutes les
+  mesures dans les cibles.
+* Exploitation : `scripts/healthcheck.sh` (contrôle de santé), rotation des journaux des conteneurs,
+  `docs/deployment/SUPERVISION.md`, plan de bascule `docs/deployment/MISE_EN_PRODUCTION.md`, manuels utilisateurs
+  par profil (`docs/user_manual/`).
+* 9 nouveaux tests ; 153 tests au total, tous verts (Odoo en compte 155 avec 2 suites web).
+
 ## 0.7.0 – 20/12/2026 – Phase 7 : moteur d'échange (connecteurs en attente de fichiers réels)
 
 * Module `telecom_exchange` 20.0.1.0.0 : moteur d'import CSV, XLSX, XML, JSON en 12 étapes (lot IMP-AAAA-NNNN :

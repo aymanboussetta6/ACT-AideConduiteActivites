@@ -14,15 +14,19 @@ rien) ; 11. archivage du fichier ; 12. historique de chaque opération.
 Les connecteurs FMAPP, COS, ACT et logiciel comptable sont créés **en attente de fichiers réels** : aucun format
 n'est supposé, aucun import n'est possible tant que leur correspondance n'a pas été établie sur des fichiers réels
 et validée. Les modèles métier ne dépendent pas du transport : une future API REST alimentera le même moteur.
+
+Connecteurs de reprise (mise en service) : modèles de fichiers de l'ERP pour les tiers, prestations, prix des BPU,
+collaborateurs, coûts horaires et sites, créés en brouillon (data/reprise/*.csv).
 """,
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Services/ERP Télécom',
     'author': 'ERP Télécom 2027',
     'license': 'Other proprietary',
-    'depends': ['telecom_project'],
+    'depends': ['telecom_timesheet', 'telecom_purchase'],
     'data': [
         'security/ir.access.csv',
         'data/telecom_exchange_data.xml',
+        'data/telecom_reprise_data.xml',
         'views/telecom_connector_views.xml',
         'views/telecom_import_batch_views.xml',
         'views/telecom_export_batch_views.xml',

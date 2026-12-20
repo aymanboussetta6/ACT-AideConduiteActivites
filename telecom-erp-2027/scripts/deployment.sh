@@ -21,12 +21,7 @@ done
 chmod 600 .env
 load_env
 
-# 2. Configuration Odoo.
-sed -e "s|__DB_NAME__|${DB_NAME}|g" -e "s|__ADMIN_PASSWD__|${ODOO_MASTER_PASSWORD}|" \
-    -e "s|__WORKERS__|${ODOO_WORKERS:-4}|" config/odoo.conf.example > config/odoo.conf
-chmod 644 config/odoo.conf
-
-# 3. Certificat HTTPS : auto-signé si aucun certificat n'est fourni (à remplacer par celui de l'autorité interne).
+# 1 bis. Certificat HTTPS : auto-signé si aucun certificat n'est fourni (à remplacer par celui de l'autorité interne).
 if [ ! -f docker/nginx/certs/server.crt ]; then
   log "certificat auto-signé pour ${SERVER_NAME}"
   openssl req -x509 -nodes -newkey rsa:2048 -days 825 -subj "/CN=${SERVER_NAME}" \
@@ -35,14 +30,25 @@ if [ ! -f docker/nginx/certs/server.crt ]; then
   chmod 600 docker/nginx/certs/server.key
 fi
 
-# 4. Image et base.
+# 2. Image Odoo.
 log "construction de l'image Odoo"
 "${COMPOSE[@]}" build --quiet odoo
+
+# 3. Configuration Odoo : le mot de passe maître n'y figure que haché (PBKDF2-SHA512), le clair reste dans .env.
+master_hash=$(docker run --rm -i --entrypoint python3 "telecom-erp-odoo:${IMAGE_TAG:-local}" -c \
+  "import sys; from passlib.context import CryptContext; print(CryptContext(['pbkdf2_sha512']).hash(sys.stdin.read().rstrip('\n')))" \
+  <<< "$ODOO_MASTER_PASSWORD")
+sed -e "s|__DB_NAME__|${DB_NAME}|g" -e "s|__ADMIN_PASSWD__|${master_hash}|" \
+    -e "s|__WORKERS__|${ODOO_WORKERS:-4}|" config/odoo.conf.example > config/odoo.conf
+chmod 644 config/odoo.conf
+
+# 4. Base.
 "${COMPOSE[@]}" up -d --wait db
 
 exists=$("${COMPOSE[@]}" exec -T db psql -U odoo -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'")
 odoo_run() { "${COMPOSE[@]}" run --rm -T -e COMPANY_NAME -e COMPANY_COUNTRY -e LANGUAGE -e TIMEZONE \
-               -e ADMIN_LOGIN -e ADMIN_PASSWORD odoo odoo "$@"; }
+               -e ADMIN_LOGIN -e ADMIN_PASSWORD -e PASSWORD_MIN_LENGTH -e SESSION_MAX_INACTIVITY_HOURS \
+               -e LOGIN_COOLDOWN_AFTER -e LOGIN_COOLDOWN_DURATION -e TOTP_POLICY odoo odoo "$@"; }
 
 if [ "$exists" != "1" ]; then
   log "création de la base ${DB_NAME}"
@@ -72,7 +78,11 @@ if [ -n "$telecom_installed" ]; then
   odoo_run -d "$DB_NAME" -u "$telecom_installed" --stop-after-init --no-http
 fi
 
-# 6. Démarrage.
+# 6. Paramètres de sécurité (.env) : mots de passe, sessions, tentatives de connexion, double authentification.
+log "paramètres de sécurité"
+odoo_run shell -d "$DB_NAME" --no-http < scripts/odoo_shell/security_settings.py
+
+# 7. Démarrage.
 "${COMPOSE[@]}" up -d
 log "ERP disponible : https://${SERVER_NAME} (sur le serveur : http://127.0.0.1:${ODOO_LOCAL_PORT:-8069})"
 log "connexion ${ADMIN_LOGIN} / mot de passe ADMIN_PASSWORD de .env (à changer, puis activer la double authentification)"

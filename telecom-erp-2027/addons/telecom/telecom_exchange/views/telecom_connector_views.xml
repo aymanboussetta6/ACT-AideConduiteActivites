@@ -74,6 +74,7 @@
                                     <field name="transform"/>
                                     <field name="date_format" optional="hide"/>
                                     <field name="lookup_field"/>
+                                    <field name="lookup_domain" optional="hide"/>
                                     <field name="default_value" optional="hide"/>
                                 </list>
                             </field>

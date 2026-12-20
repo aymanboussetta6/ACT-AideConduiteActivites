@@ -12,7 +12,7 @@ Partie référentielle du module CRM de l'ERP Télécom 2027 (le pipeline commer
 
 Les formats des BPU opérateurs ne sont pas encore connus : aucun import n'est fourni (règle 10).
 """,
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Services/ERP Télécom',
     'author': 'ERP Télécom 2027',
     'license': 'Other proprietary',

@@ -8,6 +8,7 @@ SYSTEMS = [
     ('cos', 'COS'),
     ('act', 'ACT'),
     ('accounting', 'Logiciel comptable'),
+    ('reprise', 'Reprise de données'),
     ('other', 'Autre système'),
 ]
 
@@ -19,7 +20,16 @@ CONNECTOR_STATES = [
 
 # Modèles qu'un connecteur générique peut alimenter. Les flux métier (acceptations de production, factures,
 # écritures comptables…) auront chacun leur traitement dédié, écrit à partir des fichiers réels.
-ALLOWED_TARGET_MODELS = ('res.partner', 'telecom.project.site', 'telecom.service')
+# Modèles cibles autorisés : référentiels et données de reprise, jamais de pièce financière (factures, écritures).
+# Chaque import reste soumis aux droits de l'utilisateur et aux règles du modèle (simulation à la prévisualisation).
+ALLOWED_TARGET_MODELS = (
+    'res.partner',              # clients, fournisseurs, sous-traitants, opérateurs
+    'telecom.project.site',     # sites d'une affaire
+    'telecom.service',          # prestations
+    'telecom.price.line',       # prix d'un BPU en brouillon (reprise des BPU)
+    'hr.employee',              # collaborateurs (reprise)
+    'telecom.employee.cost',    # coûts horaires chargés (reprise, contrôle de gestion)
+)
 
 
 class TelecomConnector(models.Model):

@@ -11,10 +11,10 @@ avec une rentabilité mesurable par affaire, par agence et par collaborateur.
 | `addons/telecom/` | Modules Odoo spécifiques : les 12 modules sont livrés (`telecom_crm` : référentiel seulement, pipeline commercial en priorité 2 ; `telecom_exchange` : moteur livré, connecteurs en attente des fichiers réels) |
 | `docker/` | Image Odoo, `docker-compose.yml` (PostgreSQL, Odoo, Nginx HTTPS), surcouche développement |
 | `config/` | Modèle de configuration Odoo (`odoo.conf.example`) |
-| `scripts/` | `deployment.sh`, `backup.sh`, `restore.sh`, `run_tests.sh` |
-| `integrations/` | Connecteurs FMAPP, COS, ACT, comptabilité (en attente des fichiers réels) |
+| `scripts/` | `deployment.sh`, `backup.sh`, `restore.sh`, `run_tests.sh`, `healthcheck.sh` (supervision), `perf/` (volumétrie fictive et mesures) |
+| `integrations/` | Connecteurs FMAPP, COS, ACT, comptabilité (en attente des fichiers réels) ; modèles de reprise de données |
 | `tests/` | Modules de test et scénarios transverses |
-| `docs/` | Architecture, schéma de données, règles de gestion, feuille de route, déploiement |
+| `docs/` | Architecture, schéma de données, règles de gestion, feuille de route, déploiement, sécurité, recette, reprise, manuels utilisateurs |
 | `.github/workflows/` | Tests Odoo et contrôles de qualité à chaque push |
 
 ## Démarrage rapide
@@ -31,6 +31,9 @@ scripts/deployment.sh       # installation d'une instance (voir docs/deployment/
 * [Règles de gestion](docs/business_rules/BUSINESS_RULES.md)
 * [Feuille de route](docs/DEVELOPMENT_ROADMAP.md)
 * [Déploiement, sauvegarde](docs/deployment/DEPLOYMENT.md)
+* [Sécurité](docs/deployment/SECURITE.md) · [Supervision](docs/deployment/SUPERVISION.md) · [Mise en production](docs/deployment/MISE_EN_PRODUCTION.md)
+* [Recette](docs/recette/RECETTE.md) · [Reprise des données](docs/recette/REPRISE_DONNEES.md)
+* [Manuels utilisateurs](docs/user_manual/README.md)
 * [Organisation réelle et points à confirmer](docs/organisation/ORGANISATION.md)
 * [État du projet](PROJECT_STATUS.md)
 

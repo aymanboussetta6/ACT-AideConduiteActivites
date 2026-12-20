@@ -58,7 +58,7 @@ class TestTelecomPriceList(TelecomCrmCase):
     def test_new_version_replaces_previous(self):
         action = self.bpu.action_new_version()
         v2 = self.env['telecom.price.list'].browse(action['res_id'])
-        self.assertEqual((v2.state, v2.version, v2.previous_id), ('draft', 2, self.bpu))
+        self.assertEqual((v2.state, v2.version, v2.previous_id, v2.name), ('draft', 2, self.bpu, self.bpu.name))
         self.assertEqual(len(v2.line_ids), 2)
         v2.write({'date_start': date(2027, 7, 1)})
         v2.line_ids.filtered(lambda line: line.service_id == self.svc_connection).price_unit = 160.0

@@ -1,6 +1,6 @@
 # État du projet – ERP Télécom 2027
 
-Mise à jour : 20/12/2026 · Phase en cours : **fin des phases 6 (facturation, contrôle de gestion, tableaux de bord) et 7 (moteur d'échange ; connecteurs en attente de fichiers réels)**
+Mise à jour : 20/12/2026 · Phase en cours : **phase 8 – recette technique terminée ; mise en production en attente du serveur, des fichiers de reprise réels et des décisions D22 / D23**
 
 ## Modules
 
@@ -8,7 +8,7 @@ Mise à jour : 20/12/2026 · Phase en cours : **fin des phases 6 (facturation, c
 |---|---|---|---|
 | `telecom_core` | ✅ terminé | 20.0.1.1.0 | 15 tests du module + 12 tests des mixins (`test_telecom_core`) : 27/27 réussis |
 | `telecom_agency` | ✅ terminé | 20.0.1.2.0 | 18 tests du module + 9 tests de visibilité (`test_telecom_agency`) : 27/27 réussis |
-| `telecom_crm` | ✅ partie référentielle (opérateurs, prestations, BPU) ; pipeline commercial à venir | 20.0.1.0.0 | 12/12 réussis |
+| `telecom_crm` | ✅ partie référentielle (opérateurs, prestations, BPU) ; pipeline commercial à venir | 20.0.1.0.1 | 12/12 réussis |
 | `telecom_project` | ✅ terminé | 20.0.1.1.0 | 23/23 réussis (dont scénario financier, visibilité par agence, centre de coûts analytique) |
 | `telecom_production` | ✅ terminé (exports FMAPP / COS en phase 7) | 20.0.1.0.1 | 14/14 réussis (circuit complet, droits, prix figés, rejets, scénario 80 000 € acceptés) |
 | `telecom_document` | ✅ terminé | 20.0.1.0.0 | 6/6 réussis (versions, justificatifs requis, gel après validation, droits) |
@@ -17,7 +17,8 @@ Mise à jour : 20/12/2026 · Phase en cours : **fin des phases 6 (facturation, c
 | `telecom_billing` | ✅ terminé (export au format FEC en attendant le format du logiciel comptable, D20 ; D4 à trancher) | 20.0.1.0.0 | 7/7 réussis (facturation de la production facturable, anti-double facturation, ligne hors production refusée, avoir, droits ; export, rapprochement, pas de double export, rejet et annulation) |
 | `telecom_cost_control` | ✅ terminé (D19 à confirmer) | 20.0.1.0.0 | 6/6 réussis (**scénario NGT-2027-0001 complet**, coûts réels et non affectés, alertes, limite « aucun coût », historique des marges, droits) |
 | `telecom_dashboard` | ✅ terminé | 20.0.1.0.0 | 2/2 réussis (menus et données par profil, menus réservés masqués) |
-| `telecom_exchange` | ✅ moteur terminé ; connecteurs FMAPP / COS / ACT / comptabilité **en attente de fichiers réels** | 20.0.1.0.0 | 7/7 réussis sur un connecteur fictif (détection des formats, erreurs puis import, doublons, mise à jour, règles du modèle cible, tout ou rien, XML durci, droits et export) |
+| `telecom_exchange` | ✅ moteur terminé ; connecteurs de reprise livrés ; connecteurs FMAPP / COS / ACT / comptabilité **en attente de fichiers réels** | 20.0.1.1.0 | 8/8 réussis sur un connecteur fictif (détection des formats, erreurs puis import, doublons, mise à jour, règles du modèle cible, filtre de recherche, tout ou rien, XML durci, droits et export) |
+| `test_telecom_acceptance` (recette, jamais installé en production) | ✅ | – | 8/8 réussis : chaîne de bout en bout (critères 1 à 13), audit des droits (5 tests), reprise des données (2 tests) |
 
 ## Environnement vérifié
 
@@ -104,12 +105,34 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 * phase 7 : la simulation de l'import écrivait les violations de contrainte attendues dans le journal du serveur :
   rendues silencieuses ;
 * phase 6 : le test de la phase 3 supposait des sources de marge manquantes : il s'adapte aux modules installés.
+* phase 8 (recette) : **une nouvelle version de BPU prenait le nom « … (copy) »** : corrigé ;
+* phase 8 (sécurité) : **`/xmlrpc/2/db` répondait par une trace Python**, **cookie de session sans `Secure` ni
+  `SameSite`**, **mot de passe maître en clair** dans la configuration, pas de limitation des tentatives de
+  connexion, sessions de 7 jours : corrigés ;
+* phase 8 : le filtre de recherche d'un lien d'import n'était pas contrôlé à l'enregistrement : corrigé ;
+* phase 8 (reprise) : Odoo 20 déduit « société » du n° de TVA (colonne de modèle inopérante, retirée) ; le module
+  d'échange pouvait s'installer avant le pointage et les achats (connecteur des coûts horaires absent) :
+  dépendances corrigées ; Odoo 20 n'accepte plus `datas` à la création d'une pièce jointe (`raw`) ;
+* phase 8 : le garde-fou « jamais en production » du générateur de volumétrie ne recevait pas `ENVIRONMENT` :
+  variable transmise au conteneur Odoo.
+
+| Phase 8 : `scripts/run_tests.sh` complet (12 modules + modules de test + recette) : 153 tests du projet (155 avec les 2 suites web d’Odoo) | ✅ 0 échec, 0 erreur, aucune ligne ERROR |
+| Phase 8 : recette des 14 critères d'acceptation, sécurité, performance, sauvegarde : détail dans `docs/recette/RECETTE.md` | ✅ |
+| Phase 8 : déploiement durci (paramètres de sécurité appliqués, mot de passe maître haché, cookie `Secure; HttpOnly; SameSite=Lax`, `/xmlrpc/2/db` → 403, limitation Nginx → 429, blocage après 5 échecs) | ✅ |
+| Phase 8 : volumétrie fictive de 1 000 affaires (20 000 déclarations, 84 000 lignes de temps, base de 340 Mo) : 11 mesures dans les cibles (liste des affaires 1,2 s, moteur de marge sur tout le parc 37 s) | ✅ |
+| Phase 8 : sauvegarde de cette base en 3 s, vérification de restauration en 11 s | ✅ |
+| Phase 8 : mise à jour réelle d'une instance de la phase 7 (sauvegarde, modules de sécurité, connecteurs de reprise créés par la migration, contrôle de santé) | ✅ |
+| Phase 8 : `scripts/healthcheck.sh` (11 contrôles OK ; Nginx arrêté → critique, code 2) ; rotation des journaux | ✅ |
 
 ## Non vérifié dans cet environnement
 
 * Workflows GitHub Actions : écrits, ils s'exécuteront au premier push sur le dépôt `telecom-erp-2027`.
 * Copie externe des sauvegardes (`BACKUP_REMOTE`, rsync) : dépend de la cible de l'entreprise.
 * Redirection HTTP → HTTPS sur un port non standard (l'URL perd le port) : sans effet en production (443).
+* Double authentification obligatoire (`TOTP_POLICY`) : demande un serveur de courriel sortant (D23).
+* Recette utilisateurs, ergonomie smartphone sur le terrain, reprise sur fichiers réels : en préproduction.
+* Sans accès Internet, Odoo journalise un avertissement à la comptabilisation des factures (taux de pénalités de
+  retard via `pdp.api.odoo.com`) : sans conséquence.
 
 ## Décisions attendues
 
@@ -135,6 +158,8 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 | D19 | « Marge prévisionnelle sur coût réel » du cahier des charges | calculée aujourd'hui comme production acceptée − coûts engagés (20 000 € dans le scénario) ; une marge à terminaison (projection sur le reste à produire) demande une règle à valider |
 | D20 | Format de l'export comptable | **FEC** (format légal français, 18 colonnes) par défaut ; à remplacer ou compléter par le format d'import du logiciel comptable actuel dès réception d'un fichier exemple ; comptes, journaux et axes analytiques à valider avec l'expert-comptable |
 | D21 | Seuils des alertes | retard de facturation : 30 jours après acceptation ; pointages excessifs : plus de 48 h par semaine (maximum légal) ; modifiables par société dans « Contrôle de gestion » |
+| D22 | Affaires en cours à la date de bascule | **recommandé : démarrage à zéro** (nouvelles affaires dans l'ERP, affaires en cours terminées dans les outils actuels) ; alternatives : reprise du reste à faire, reprise complète (déconseillée). Détail : `docs/recette/REPRISE_DONNEES.md` |
+| D23 | Sécurité : double authentification obligatoire, durée d'inactivité avant déconnexion | proposé : obligatoire pour tous les utilisateurs internes dès que le courriel sortant est configuré ; 12 h d'inactivité (une journée de chantier) |
 | D6 | Kit Odoo 19 réalisé précédemment (branche `claude/pointage-controle-gestion-skue3l`, dossier `erp-odoo/`) | remplacé par ce socle Odoo 20 ; le connecteur ACT ↔ Odoo de cette branche sera repris en phase 7 |
 
 ## Points bloquants
@@ -145,7 +170,9 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 * Import des BPU et des commandes opérateurs : fichiers réels anonymisés (le référentiel se saisit à la main d'ici là).
 * Dépôt `telecom-erp-2027` créé mais pas encore accessible depuis la session de développement (autorisation de l'application GitHub de Claude, ou nouvelle session avec ce dépôt sélectionné).
 * Connecteurs FMAPP, COS, ACT, logiciel comptable : moteur prêt, **fichiers d'échange réels anonymisés** attendus (5 à 10 par outil, cas normaux et anomalies).
-* Mise en production : caractéristiques du serveur interne, nom DNS interne, solution VPN, cible des sauvegardes.
+* Mise en production : caractéristiques du serveur interne, nom DNS interne, solution VPN, cible des sauvegardes,
+  serveur de courriel sortant (prérequis P1 à P4 de `docs/deployment/MISE_EN_PRODUCTION.md`).
+* Reprise : fichiers de reprise réels (tiers, prestations, BPU, collaborateurs, coûts horaires) et décision D22.
 
 ## Prochaines étapes
 
@@ -157,5 +184,7 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
    chaque connecteur.
 4. Saisir l'organisation réelle (D7), les prestations, un premier BPU réel et les coûts horaires chargés pour une
    démonstration complète.
-5. Phase 8 : recette de bout en bout sur données anonymisées, sécurité, performance, reprise de données,
-   formation, mise en production sur le serveur interne.
+5. Mise à disposition du serveur interne (prérequis P1 à P4), installation de la préproduction.
+6. Reprise des données réelles en préproduction (`REPRISE_DONNEES.md`), recette utilisateurs avec les
+   utilisateurs clés, formation (`docs/user_manual/`), comité go / no-go, bascule
+   (`MISE_EN_PRODUCTION.md`).
