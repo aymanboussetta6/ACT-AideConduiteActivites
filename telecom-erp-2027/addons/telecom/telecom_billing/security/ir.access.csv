@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+telecom_account_move_agency_rule,Factures d'affaires : visibilité par agence,account.move,,crud,"['|', ('telecom_agency_id', '=', False), ('telecom_agency_id', 'in', user.telecom_visible_agency_ids.ids)]"
+telecom_account_move_line_agency_rule,Lignes de factures d'affaires : visibilité par agence,account.move.line,,crud,"['|', ('move_id.telecom_agency_id', '=', False), ('move_id.telecom_agency_id', 'in', user.telecom_visible_agency_ids.ids)]"
+telecom_accounting_export_finance,Exports comptables : contrôle de gestion,telecom.accounting.export,telecom_core.group_telecom_finance,crud,
+telecom_accounting_export_line_finance,Pièces exportées : contrôle de gestion,telecom.accounting.export.line,telecom_core.group_telecom_finance,crud,
+telecom_billing_wizard_finance,Facturation de la production,telecom.billing.wizard,telecom_core.group_telecom_finance,crud,
+telecom_accounting_reject_wizard_finance,Rejet comptable,telecom.accounting.reject.wizard,telecom_core.group_telecom_finance,crud,
+telecom_account_invoice_report_agency_rule,Analyse des factures : visibilité par agence,account.invoice.report,,r,"['|', ('move_id.telecom_agency_id', '=', False), ('move_id.telecom_agency_id', 'in', user.telecom_visible_agency_ids.ids)]"

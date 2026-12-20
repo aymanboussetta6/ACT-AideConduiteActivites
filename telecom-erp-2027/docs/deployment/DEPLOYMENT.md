@@ -36,6 +36,11 @@ scripts/deployment.sh        # génère les secrets, la configuration, le certif
   interne de l'entreprise si elle existe (mêmes noms de fichiers : `server.crt`, `server.key`).
 * Première connexion : `https://<SERVER_NAME>`, compte `ADMIN_LOGIN` ; changer le mot de passe et activer la
   double authentification (Préférences > Sécurité du compte).
+* `telecom_billing` installe la localisation française (`l10n_fr_account`) : le plan comptable français est
+  chargé automatiquement pour une société française (vérifier le pays de la société dans `.env` / les paramètres).
+  Comptes, journaux et taxes sont à valider avec l'expert-comptable avant la première facture (décision D20).
+* Les connecteurs FMAPP, COS, ACT et logiciel comptable sont créés « en attente de fichiers réels » : ils ne
+  peuvent rien importer tant que l'administrateur fonctionnel ne les a pas configurés et validés.
 
 ## Mise à jour (nouvelle version des modules)
 

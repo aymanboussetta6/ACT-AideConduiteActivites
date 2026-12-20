@@ -15,5 +15,13 @@ Rôle : export des factures, avoirs, règlements ; import des encaissements.
 Les fichiers d'exemple sont à déposer dans `integrations/accounting/samples/` **uniquement s'ils sont anonymisés** ;
 sinon les transmettre hors du dépôt.
 
-Le connecteur sera réalisé dans le module `telecom_exchange` (phase 7) : mapping, prévisualisation, détection
-des doublons, rapport d'erreurs, intégration transactionnelle, archivage et historique du fichier.
+Le moteur d'échange est livré (module `telecom_exchange`, phase 7) : mapping, prévisualisation, détection des
+doublons, rapport d'erreurs, intégration transactionnelle, archivage et historique du fichier. Le connecteur
+**Logiciel comptable** existe dans Odoo (Échanges › Configuration › Connecteurs) à l'état **« en attente de fichiers réels »** :
+il ne peut rien importer. À réception des fichiers : déposer les exemples sur le connecteur, écrire le mapping
+et les colonnes clés, ajouter les tests sur ces fichiers, puis valider le connecteur.
+
+En attendant le format réel du logiciel comptable, l'export comptable de `telecom_billing` produit un fichier
+**FEC** (format légal français) avec rapprochement par lot (décision D20 à confirmer). Le compte rendu d'import
+du logiciel comptable se saisit à la main sur le lot (nombre de pièces, total) jusqu'à ce que son format soit
+connu.

@@ -9,11 +9,11 @@
 | 5 | `telecom_production` | Déclarations de production, validation, rejets | ✅ livré |
 | 6 | `telecom_timesheet` | Pointage, validation, coûts horaires historisés | ✅ livré |
 | 7 | `telecom_purchase` | Achats et sous-traitance par affaire | ✅ livré |
-| 8 | `telecom_billing` | Facturation de la production, export comptable | à développer (phase 6) |
-| 9 | `telecom_cost_control` | Budgets, coûts, marges, écarts, alertes | à développer (phase 6) |
+| 8 | `telecom_billing` | Facturation de la production, avoirs, export comptable (FEC) et rapprochement | ✅ livré |
+| 9 | `telecom_cost_control` | Coûts consolidés, moteur de marge, alertes, historique des marges | ✅ livré |
 | 10 | `telecom_document` | DOE, photos, plans, justificatifs, versions | ✅ livré |
-| 11 | `telecom_exchange` | Imports / exports FMAPP, COS, ACT, comptabilité | à développer (phase 7) |
-| 12 | `telecom_dashboard` | Tableaux de bord direction, DAF, opérations, responsables d'affaires | à développer (phase 6) |
+| 11 | `telecom_exchange` | Moteur d'imports / exports ; connecteurs FMAPP, COS, ACT, comptabilité | ✅ moteur livré, connecteurs en attente de fichiers réels |
+| 12 | `telecom_dashboard` | Tableaux de bord direction, DAF, opérations, responsables d'affaires | ✅ livré |
 
 Conventions : version `20.0.x.y.z`, code en anglais, libellés et messages en français, droits dans
 `security/ir.access.csv` (format Odoo 20), tests dans `tests/` étiquetés `telecom`, un module de test

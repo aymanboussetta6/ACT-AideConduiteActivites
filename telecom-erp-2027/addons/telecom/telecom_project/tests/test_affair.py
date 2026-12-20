@@ -168,7 +168,11 @@ class TestTelecomAffair(TelecomProjectCase):
         self.assertEqual(affair.telecom_margin_initial, 25000.0)
         self.assertAlmostEqual(affair.telecom_margin_initial_rate, 25.0)
         self.assertNotIn('aucune commande', affair.telecom_margin_limits)
-        self.assertIn('sources non encore intégrées', affair.telecom_margin_limits)
+        # Tant qu'un module source (production, facturation, pointage, achats) n'est pas installé, la limite l'indique.
+        if affair._telecom_margin_sources_missing():
+            self.assertIn('sources non encore intégrées', affair.telecom_margin_limits)
+        else:
+            self.assertNotIn('sources non encore intégrées', affair.telecom_margin_limits)
 
         # Révision du budget après lancement : la marge initiale ne bouge pas.
         affair.action_telecom_start()

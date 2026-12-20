@@ -1,5 +1,36 @@
 # Journal des versions
 
+## 0.7.0 – 20/12/2026 – Phase 7 : moteur d'échange (connecteurs en attente de fichiers réels)
+
+* Module `telecom_exchange` 20.0.1.0.0 : moteur d'import CSV, XLSX, XML, JSON en 12 étapes (lot IMP-AAAA-NNNN :
+  fichier archivé et empreinte SHA-256, détection du format, mapping colonne → champ avec transformations,
+  prévisualisation, contrôles, doublons dans le fichier et avec les imports précédents, simulation des règles du
+  modèle cible, rapport d'erreurs CSV, validation par l'utilisateur, intégration tout ou rien, refus d'un fichier
+  déjà intégré, reprise après échec) ; références externes uniques par connecteur ; export générique CSV / JSON ;
+  journal des échanges inaltérable ; lecture XML sans entités externes ni réseau.
+* Connecteurs FMAPP, COS, ACT et logiciel comptable créés à l'état « en attente de fichiers réels », sans mapping :
+  aucun format n'est supposé. Configuration réservée à l'administrateur fonctionnel ; imports et exports pour le
+  contrôle de gestion et la direction des opérations.
+* 7 nouveaux tests (sur un connecteur fictif).
+
+## 0.6.0 – 20/12/2026 – Phase 6 : facturation, contrôle de gestion, tableaux de bord
+
+* Module `telecom_billing` 20.0.1.0.0 : facturation de la production facturable (une facture par commande client,
+  une ligne par prestation au prix figé, analytique de l'affaire), anti-double facturation (lien unique, facture
+  de production comptabilisée non remise en brouillon, correction par avoir), affaire et agence sur les factures,
+  facturé / encaissé / échu sur l'affaire, lots d'export comptable au format FEC avec rapprochement, rejets
+  motivés et interdiction de la double exportation ; visibilité des factures par agence ; menus « Facturation ».
+* Module `telecom_cost_control` 20.0.1.0.0 : consolidation des coûts (heures validées, achats confirmés, factures
+  fournisseurs), coûts non affectés, moteur de marge centralisé (CA commandé, produit, accepté, facturé,
+  encaissé ; coûts engagés et réels ; marges initiale, budgétée actualisée, sur production acceptée, réelle ;
+  taux ; écart au budget), alertes (budget, marge négative, production non facturée, retard de facturation,
+  pointages excessifs, impayés), photographies de marge quotidiennes inaltérables ; menus « Contrôle de gestion ».
+  Limite ajoutée : production ou facturation sans aucun coût enregistré.
+* Module `telecom_dashboard` 20.0.1.0.0 : tableaux de bord DG, DAF, directeur des opérations, responsable
+  d'affaires (graphiques, pivots, listes natives) réservés à chaque profil.
+* Scénario financier NGT-2027-0001 entièrement testé de bout en bout.
+* 15 nouveaux tests ; 144 tests au total, tous verts (plus 2 suites web d'Odoo).
+
 ## 0.5.0 – 20/12/2026 – Phase 5 : pointage, achats et sous-traitance
 
 * Module `telecom_timesheet` 20.0.1.0.0 : pointage sur la ligne de temps native (`account.analytic.line`) avec

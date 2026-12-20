@@ -11,9 +11,9 @@ que si son test passe.
 | RG-04 | Chaque intervention a une équipe ou un technicien responsable | `telecom_project` | contrainte sur la tâche d'affaire (intervention) ; le site appartient à l'affaire de la tâche | ✅ testé |
 | RG-05 | Chaque déclaration de production est traçable (qui, quand, quoi, chaque changement d'état) | `telecom_core` + `telecom_production` | numéro PROD-AAAA-NNNNN, déclarant et validateur datés, chaque changement d'état, chaque modification de ligne et chaque rejet journalisés | ✅ testé |
 | RG-06 | Les heures sont rattachées à une affaire et, si nécessaire, à un site et une intervention | `telecom_timesheet` | ligne de temps sur l'affaire ; site de l'affaire et de l'intervention ; activité exigée à la soumission, intervention exigée si l'activité le demande | ✅ testé |
-| RG-07 | Les coûts sont affectés automatiquement au bon centre de coûts | `telecom_project` + `telecom_timesheet` + `telecom_purchase` | compte du centre de coûts porté par l'affaire et recopié par Odoo sur les lignes de temps et d'achat ; achat de frais généraux sur le centre choisi | ✅ testé (heures, achats) ; frais et consolidation en phase 6 |
-| RG-08 | Une production rejetée ne peut pas être facturée | `telecom_production` + `telecom_billing` | seule une production acceptée par le client devient « éligible à facturation » ; une production rejetée doit être corrigée puis de nouveau acceptée ✅ ; facture limitée aux productions éligibles 🟡 (phase 6) | ✅ testé (production) |
-| RG-09 | Une production déjà facturée ne peut pas être facturée une seconde fois | `telecom_core` + `telecom_billing` | état « facturé » verrouillé sans transition sortante ✅ (socle et déclarations de production) ; lien unique ligne de production ↔ ligne de facture : contrainte en place, testée avec la facturation 🟡 | ✅ socle testé |
+| RG-07 | Les coûts sont affectés automatiquement au bon centre de coûts | `telecom_project` + `telecom_timesheet` + `telecom_purchase` + `telecom_billing` + `telecom_cost_control` | compte du centre de coûts porté par l'affaire et recopié par Odoo sur les lignes de temps, d'achat et de facture ; achat de frais généraux sur le centre choisi ; consolidation par centre de coûts dans `telecom.cost.entry`, coûts sans affaire ni centre signalés « non affectés » | ✅ testé |
+| RG-08 | Une production rejetée ne peut pas être facturée | `telecom_production` + `telecom_billing` | seule une production acceptée par le client devient « éligible à facturation » ; une production rejetée doit être corrigée puis de nouveau acceptée ; l'assistant de facturation n'accepte que des productions facturables | ✅ testé |
+| RG-09 | Une production déjà facturée ne peut pas être facturée une seconde fois | `telecom_core` + `telecom_billing` | état « facturé » verrouillé sans transition sortante ; lien unique ligne de production ↔ ligne de facture ; une production déjà sur une facture (même brouillon) n'est plus proposée ; la facture comptabilisée ne repasse pas en brouillon | ✅ testé |
 | RG-10 | Toute modification financière ou opérationnelle importante est historisée | `telecom_core` | `telecom.audit.mixin`, journal inaltérable | ✅ testé |
 | RG-11 | L'état d'un document ne change que par les actions du workflow, selon des transitions déclarées | `telecom_core` | `telecom.workflow.mixin` | ✅ testé |
 | RG-12 | Un document verrouillé (facturé, annulé…) n'est plus modifiable ni supprimable | `telecom_core` | `_telecom_locked_states` | ✅ testé |
@@ -22,9 +22,9 @@ que si son test passe.
 | RG-15 | Une correction d'heures laisse une trace | `telecom_timesheet` | contre-ligne validée (heures et coût négatifs) + nouvelle ligne en brouillon, une seule correction par ligne ; journal d'audit | ✅ testé |
 | RG-16 | Les heures supplémentaires sont identifiées | `telecom_timesheet` | rapport hebdomadaire par employé : heures au-delà de la référence de la société (35 h par défaut, modifiable) ; règles RH détaillées (jour, majorations, contingent) à fournir (D15) | ✅ testé (semaine) |
 | RG-17 | Le coût horaire est historisé : un ancien pointage n'est jamais revalorisé au tarif actuel | `telecom_timesheet` | `telecom.employee.cost` par période (sans chevauchement) + coût figé sur la ligne | ✅ testé |
-| RG-18 | Aucune donnée externe intégrée sans contrôle (prévisualisation, doublons, rapport d'erreurs, validation) | `telecom_exchange` | lots d'import transactionnels | 🟡 |
-| RG-19 | Aucune double écriture comptable : Odoo exporte, le logiciel comptable reste la référence | `telecom_billing` | statut d'export par facture, rapprochement | 🟡 |
-| RG-20 | Une marge calculée sur des données incomplètes affiche ses limites | `telecom_project` + modules métiers + `telecom_cost_control` | « limites du calcul » sur l'affaire : budget non saisi, sources non encore intégrées, heures non validées, lignes sans coût horaire, demandes de prix non confirmées | 🟡 (✅ testé sur l'affaire ; consolidation en phase 6) |
+| RG-18 | Aucune donnée externe intégrée sans contrôle (prévisualisation, doublons, rapport d'erreurs, validation) | `telecom_exchange` | lot d'import en 12 étapes (voir RG-56) : rien n'est intégré sans prévisualisation sans erreur et action explicite de l'utilisateur | ✅ testé (moteur, connecteur fictif) ; connecteurs FMAPP / COS / ACT / comptabilité en attente de fichiers réels |
+| RG-19 | Aucune double écriture comptable : Odoo exporte, le logiciel comptable reste la référence | `telecom_billing` | statut d'export par pièce, index unique « une pièce dans un seul lot actif », rapprochement obligatoire avant de déclarer un lot intégré (voir RG-49) | ✅ testé (format FEC en attendant le format du logiciel comptable, D20) |
+| RG-20 | Une marge calculée sur des données incomplètes affiche ses limites | `telecom_project` + modules métiers + `telecom_cost_control` | « limites du calcul » sur l'affaire, reprises par le moteur de marge et les photographies : aucune commande, budget non saisi, sources non installées, heures non validées, lignes sans coût horaire, demandes de prix non confirmées, factures brouillon non comptées, production ou facturation sans aucun coût enregistré | ✅ testé |
 | RG-21 | Le journal d'audit ne peut être ni modifié ni supprimé | `telecom_core` | `write`/`unlink` refusés | ✅ testé |
 | RG-22 | Chaque utilisateur ne voit que les données de ses agences (une direction autorisée couvre ses agences) ; la direction générale voit tout | `telecom_core` + `telecom_agency` + modules métiers | groupes + lignes `ir.access` `child_of user.telecom_agency_ids` (modèles spécifiques) et restrictions sur `user.telecom_visible_agency_ids` (projets, tâches, commandes, lignes de temps, achats) | ✅ testé (affaires, interventions, commandes, sites, productions, documents, employés, heures, achats) |
 | RG-23 | Un utilisateur ne peut ni créer un document dans une agence non autorisée, ni y déplacer un document | `telecom_agency` | contrôle des droits après écriture dans `telecom.agency.mixin` | ✅ testé |
@@ -51,6 +51,17 @@ que si son test passe.
 | RG-44 | Les coûts horaires chargés ne sont visibles et modifiables que par le contrôle de gestion et la direction générale ; une ligne sans coût horaire connu est signalée et comptée dans les limites de la marge | `telecom_timesheet` | groupes sur les champs, droits `ir.access` | ✅ testé |
 | RG-45 | Une commande fournisseur se confirme seulement si elle porte une affaire en cours (ni clôturée ni annulée) ou, pour des frais généraux, un centre de coûts ; affaire et centre de coûts sont figés une fois la commande confirmée | `telecom_purchase` | contrôle à la confirmation et à l'écriture | ✅ testé |
 | RG-46 | Chaque achat a une nature de coût (sous-traitance si le fournisseur est sous-traitant, achats sinon, modifiable par ligne) ; l'engagé d'une affaire compte les commandes confirmées, hors taxes ; les demandes de prix non confirmées sont signalées dans les limites de la marge | `telecom_purchase` | calculs sur la commande et l'affaire | ✅ testé |
+| RG-47 | Une facture client de travaux ne se crée qu'à partir de productions facturables : une facture par commande client, une ligne par prestation au prix figé de la production, axes analytiques de l'affaire ; une ligne d'article d'affaire sans production (hors acompte) bloque la validation | `telecom_billing` | assistant « Facturer la production », contrôle à la comptabilisation | ✅ testé |
+| RG-48 | Une facture de production comptabilisée ne repasse ni en brouillon ni en annulé : on corrige par un avoir ; un avoir ne rend pas la production refacturable (D18) ; article, quantité, prix, remise et unité d'une ligne liée à une production sont figés | `telecom_billing` | contrôles sur la facture et ses lignes ; annuler ou supprimer une facture brouillon libère ses productions | ✅ testé |
+| RG-49 | Une pièce comptable n'est exportée qu'une fois : une seule ligne « dans le lot » ou « exportée » par pièce ; une pièce dans un lot ou exportée ne repasse pas en brouillon ; un rejet comptable est motivé et rend la pièce de nouveau exportable ; un lot n'est déclaré intégré qu'une fois rapproché (nombre de pièces et total identiques au compte rendu du logiciel comptable) | `telecom_billing` | index unique, workflow du lot, rapprochement | ✅ testé |
+| RG-50 | Les coûts d'une affaire sont consolidés depuis les données sources, sans ressaisie : heures validées (engagé et réel), commandes fournisseurs confirmées hors taxes (engagé), factures fournisseurs comptabilisées (réel), par nature de coût | `telecom_cost_control` | vue `telecom.cost.entry` | ✅ testé |
+| RG-51 | Les règles de calcul des indicateurs sont centralisées dans un seul moteur, utilisé par l'affaire, les photographies et les tableaux de bord (définitions ci-dessous) | `telecom_cost_control` | `telecom.margin.engine` | ✅ testé (scénario NGT-2027-0001) |
+| RG-52 | Les alertes sont calculées par le moteur : dépassement de budget, marge négative, production non facturée, retard de facturation (production acceptée non facturée depuis plus de 30 jours, modifiable par société), pointages excessifs (plus de 48 h par semaine, modifiable), factures échues impayées ; coûts non affectés listés à part | `telecom_cost_control` | moteur + paramètres de la société | ✅ testé |
+| RG-53 | L'historique des marges est conservé : une photographie quotidienne (et à la demande) par affaire, jamais modifiée ni supprimée | `telecom_cost_control` | `telecom.margin.snapshot`, tâche planifiée | ✅ testé |
+| RG-54 | Les tableaux de bord DG, DAF, directeur des opérations et responsable d'affaires sont réservés à leur profil et ne montrent que les agences de l'utilisateur (analyse des factures comprise) | `telecom_dashboard` + `telecom_billing` | menus par groupe, restrictions `ir.access` | ✅ testé |
+| RG-55 | Un connecteur n'importe rien tant qu'il est « en attente de fichiers réels » ; il n'est validé qu'avec des fichiers exemples, un modèle cible autorisé, un mapping et des colonnes clés ; seul l'administrateur fonctionnel le configure | `telecom_exchange` | workflow du connecteur, droits | ✅ testé |
+| RG-56 | Un lot d'import suit les 12 étapes du cahier des charges : système source, fichier, détection du format, mapping, prévisualisation, contrôle des données (y compris les règles du modèle cible, par simulation annulée), doublons (dans le fichier et avec les imports précédents), rapport d'erreurs, validation par l'utilisateur, intégration en une seule transaction (tout ou rien), fichier archivé, historique ; un même fichier n'est pas intégré deux fois | `telecom_exchange` | `telecom.import.batch` | ✅ testé |
+| RG-57 | Le journal des échanges ne peut être ni modifié ni supprimé ; un fichier XML ne peut ni charger d'entité externe ni accéder au réseau | `telecom_exchange` | `telecom.sync.log`, analyseur XML durci | ✅ testé |
 
 Acceptation **hors échange de fichiers** (courriel, PV, capture) : en place depuis la phase 4 (RG-38), avec le
 même historique que les autres changements d'état (RG-05).
@@ -72,11 +83,34 @@ même historique que les autres changements d'état (RG-05).
 | Marge prévisionnelle sur coût réel | 20 000 € |
 | Production acceptée non facturée (production acceptée − facturé) | 10 000 € |
 
-Marges opérationnelles, avant frais indirects non affectés. La marge prévisionnelle initiale (25 000 €) est
-testée depuis la phase 3 (`telecom_project`, `test_financial_scenario` : commande confirmée de 100 × 1 000 € au
-prix du BPU, budget 45 000 + 30 000 €). La production acceptée (80 000 €) et son report sur l'affaire sont testés
-depuis la phase 4 (`telecom_production`, `test_financial_scenario_accepted_production` : déclarations de 50 et
-30 prestations à 1 000 € acceptées, une déclaration en cours non comptée). Les coûts engagés (heures validées et
-commandes fournisseurs confirmées) sont reportés sur l'affaire depuis la phase 5 (`telecom_purchase`,
-`test_committed_costs_on_affair` : 30 000 € de sous-traitance + 10 000 € de matériel). Le reste du scénario deviendra un
-test automatisé de `telecom_cost_control` alimenté uniquement par commandes, déclarations, pointages et achats.
+Marges opérationnelles, avant frais indirects non affectés. Le scénario complet est un test automatisé depuis la
+phase 6 (`telecom_cost_control`, `test_financial_scenario_ngt_2027_0001`), alimenté uniquement par une commande
+(100 × 1 000 €), un budget (45 000 + 30 000 €), des déclarations acceptées (50 + 20 facturées, 10 acceptées non
+facturées), 400 heures validées à 50 €/h (20 000 €) et des commandes fournisseurs confirmées (30 000 € de
+sous-traitance + 10 000 € de matériel ; une demande de prix non confirmée n'est pas comptée et apparaît dans les
+limites). Les étapes précédentes restent testées dans leurs modules (`telecom_project`, `telecom_production`,
+`telecom_purchase`).
+
+« Marge prévisionnelle sur coût réel » est calculée, en attendant validation (D19), comme production acceptée −
+coûts engagés (= 20 000 €). Une marge à terminaison (reste à produire × taux prévu) demande une règle à valider.
+
+## Définitions du moteur de marge (`telecom.margin.engine`)
+
+| Indicateur | Calcul |
+|---|---|
+| CA commandé | commandes client confirmées de l'affaire, hors taxes |
+| CA produit | déclarations validées, transmises, acceptées, facturables ou facturées (montant validé HT) |
+| CA accepté | déclarations acceptées par le client (y compris facturables et facturées) |
+| CA facturé | factures et avoirs clients comptabilisés de l'affaire, hors taxes |
+| CA encaissé | montant TTC réglé des factures clients |
+| Coûts engagés | heures validées + commandes fournisseurs confirmées (HT) |
+| Coûts réels | heures validées + factures fournisseurs comptabilisées (HT) |
+| Marge initiale | CA commandé − budget initial |
+| Marge budgétée actualisée | CA commandé − budget révisé |
+| Marge sur production acceptée | CA accepté − coûts engagés (taux = marge / CA accepté) |
+| Marge réelle | CA facturé − coûts réels |
+| Écart au budget | budget révisé − coûts engagés (négatif = dépassement) |
+| Production acceptée non facturée | CA accepté − production facturée |
+| Reste à facturer | CA commandé − CA facturé |
+
+Trésorerie : non calculée tant que les relevés bancaires ne sont pas importés (encaissements seulement).

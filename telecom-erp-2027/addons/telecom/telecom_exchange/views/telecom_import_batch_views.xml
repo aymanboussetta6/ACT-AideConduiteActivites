@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_import_batch_view_list" model="ir.ui.view">
+        <field name="name">telecom.import.batch.list</field>
+        <field name="model">telecom.import.batch</field>
+        <field name="arch" type="xml">
+            <list string="Imports">
+                <field name="reference"/>
+                <field name="connector_id"/>
+                <field name="file_name"/>
+                <field name="detected_format"/>
+                <field name="line_count"/>
+                <field name="error_count"/>
+                <field name="duplicate_count"/>
+                <field name="imported_count"/>
+                <field name="create_date" string="Déposé le"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-danger="state == 'failed'" decoration-info="state == 'previewed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="telecom_import_batch_view_form" model="ir.ui.view">
+        <field name="name">telecom.import.batch.form</field>
+        <field name="model">telecom.import.batch</field>
+        <field name="arch" type="xml">
+            <form string="Import">
+                <header>
+                    <button name="action_preview" type="object" string="Prévisualiser et contrôler" class="btn-primary"
+                            invisible="state not in ['draft', 'previewed']"/>
+                    <button name="action_import" type="object" string="Valider et intégrer" class="btn-primary"
+                            invisible="state != 'previewed' or error_count or not line_count"
+                            confirm="Intégrer les lignes valides ? L'intégration est faite en une seule fois : tout ou rien."/>
+                    <button name="action_retry" type="object" string="Contrôler de nouveau" invisible="state != 'failed'"/>
+                    <button name="action_cancel" type="object" string="Abandonner"
+                            invisible="state not in ['draft', 'previewed', 'failed']"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,previewed,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="reference" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not same_file_batch_id">
+                        Ce fichier a déjà été intégré : <field name="same_file_batch_id" class="d-inline"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="connector_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="file" filename="file_name" readonly="state != 'draft'"/>
+                            <field name="file_name" invisible="1"/>
+                            <field name="detected_format"/>
+                            <field name="checksum" groups="base.group_no_one"/>
+                        </group>
+                        <group>
+                            <field name="line_count"/>
+                            <field name="valid_count"/>
+                            <field name="error_count" decoration-danger="error_count"/>
+                            <field name="duplicate_count"/>
+                            <field name="imported_count"/>
+                            <field name="error_report" filename="error_report_name" invisible="not error_report"/>
+                            <field name="error_report_name" invisible="1"/>
+                            <field name="imported_by_id" invisible="not imported_by_id"/>
+                            <field name="import_date" invisible="not import_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="lines" string="Prévisualisation">
+                            <field name="line_ids">
+                                <list decoration-danger="state == 'error'" decoration-muted="state in ['duplicate', 'skipped']"
+                                      decoration-success="state in ['imported', 'updated']">
+                                    <field name="row_number"/>
+                                    <field name="external_key"/>
+                                    <field name="state"/>
+                                    <field name="message"/>
+                                    <field name="values_data" optional="hide"/>
+                                    <field name="raw_data" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="errors" string="Anomalies">
+                            <field name="error_ids">
+                                <list>
+                                    <field name="row_number"/>
+                                    <field name="message"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="history" string="Historique">
+                            <field name="log_ids">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="user_id"/>
+                                    <field name="operation"/>
+                                    <field name="result"/>
+                                    <field name="message"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="note" string="Commentaire">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="telecom_import_batch_view_search" model="ir.ui.view">
+        <field name="name">telecom.import.batch.search</field>
+        <field name="model">telecom.import.batch</field>
+        <field name="arch" type="xml">
+            <search string="Imports">
+                <field name="reference"/>
+                <field name="connector_id"/>
+                <field name="file_name"/>
+                <filter name="in_progress" string="À traiter" domain="[('state', 'in', ['draft', 'previewed', 'failed'])]"/>
+                <filter name="with_errors" string="Avec anomalies" domain="[('error_count', '>', 0)]"/>
+                <group>
+                    <filter name="group_connector" string="Connecteur" context="{'group_by': 'connector_id'}"/>
+                    <filter name="group_state" string="État" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="telecom_import_batch_action" model="ir.actions.act_window">
+        <field name="name">Imports</field>
+        <field name="res_model">telecom.import.batch</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Déposer un fichier à importer</p>
+            <p>Choisir le système source, déposer le fichier, prévisualiser : chaque ligne est contrôlée (types,
+               références, doublons, règles de l'ERP) avant une intégration en une seule fois.</p>
+        </field>
+    </record>
+
+    <record id="telecom_external_reference_view_list" model="ir.ui.view">
+        <field name="name">telecom.external.reference.list</field>
+        <field name="model">telecom.external.reference</field>
+        <field name="arch" type="xml">
+            <list string="Identifiants externes" create="false" edit="false" delete="false">
+                <field name="connector_id"/>
+                <field name="external_key"/>
+                <field name="res_model"/>
+                <field name="res_id"/>
+                <field name="batch_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="telecom_external_reference_action" model="ir.actions.act_window">
+        <field name="name">Identifiants externes</field>
+        <field name="res_model">telecom.external.reference</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

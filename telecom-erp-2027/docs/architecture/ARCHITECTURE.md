@@ -152,6 +152,48 @@ pourra annuler).
   heures non validées, lignes sans coût horaire, demandes de prix non confirmées.
 * Odoo installe automatiquement `sale_timesheet` (ventes + pointage) et `project_purchase` (projets + achats).
 
+### Facturation `telecom_billing`, contrôle de gestion `telecom_cost_control`, tableaux de bord `telecom_dashboard` (livrés)
+
+* La **facture** est la facture client native (`account.move`), créée par l'assistant « Facturer la production »
+  à partir des seules productions facturables : une facture brouillon par commande client, une ligne par
+  prestation au prix figé de la production, axes analytiques de l'affaire, taxes et unité de la ligne de commande.
+  Le lien ligne de production → ligne de facture est le verrou anti-double facturation ; à la comptabilisation,
+  une production entièrement facturée passe à « facturée » (état sans sortie).
+* Une facture de production comptabilisée ne repasse pas en brouillon et ne s'annule pas : on la corrige par un
+  **avoir** natif. Un avoir ne rend pas la production refacturable (D18). Une facture brouillon annulée ou
+  supprimée libère ses productions.
+* **Export comptable** : Odoo n'est pas le logiciel comptable. Un lot `telecom.accounting.export` sélectionne les
+  pièces comptabilisées non encore exportées (clients, et en option fournisseurs et règlements), produit un
+  fichier **FEC** (18 colonnes légales) et attend le compte rendu du logiciel comptable : le lot n'est déclaré
+  « intégré » que si le nombre de pièces et le total correspondent. Un index unique empêche une pièce d'être
+  dans deux lots actifs ; un rejet comptable motivé la rend de nouveau exportable. Le format FEC sera remplacé
+  ou complété par le format réel du logiciel comptable dès réception d'un fichier exemple (D20).
+* Le plan comptable français (`l10n_fr_account`, modèle `fr`) est requis ; le contrôle de gestion reçoit le
+  groupe natif « Facturation » d'Odoo.
+* **Consolidation des coûts** : la vue SQL `telecom.cost.entry` réunit heures validées, commandes fournisseurs
+  confirmées (engagé) et factures fournisseurs comptabilisées (réel), avec affaire, agence, centre de coûts et
+  nature. Une facture fournisseur rattachée à une commande d'affaire hérite de l'affaire.
+* **Moteur de marge** : `telecom.margin.engine` est le seul endroit où CA, coûts, marges et alertes sont
+  calculés ; l'affaire, les photographies quotidiennes (`telecom.margin.snapshot`) et les tableaux de bord le
+  réutilisent. Les définitions sont dans `docs/business_rules/BUSINESS_RULES.md`. Les vues SQL n'étant pas
+  vidées par l'ORM avant lecture, le moteur force l'écriture des données en attente.
+* **Tableaux de bord** : menus DG, DAF, directeur des opérations et responsable d'affaires, construits sur les
+  vues graphiques, pivots et listes natives (pas de développement JavaScript), filtrés par les droits d'agence.
+
+### Échanges `telecom_exchange` (moteur livré, connecteurs en attente)
+
+* Moteur universel CSV, XLSX, XML, JSON en 12 étapes (`telecom.import.batch`) : dépôt et archivage du fichier,
+  empreinte SHA-256, détection du format, lecture, conversion par le mapping, contrôle des données, doublons
+  (fichier et imports précédents, par clé externe), simulation de création annulée pour révéler les règles du
+  modèle cible, rapport d'erreurs, validation par l'utilisateur, intégration en une seule transaction, historique
+  inaltérable.
+* Les connecteurs FMAPP, COS, ACT et logiciel comptable existent mais restent **« en attente de fichiers
+  réels »** : aucun mapping n'est inventé. Un connecteur ne se valide qu'avec des fichiers exemples, un mapping et
+  des colonnes clés. Les modèles cibles autorisés sont limités (partenaires, sites, prestations) ; production,
+  heures et rapprochement comptable seront ouverts avec les formats réels.
+* Les API REST futures s'ajouteront comme une autre source de lignes de lot, sans modifier les modèles métier.
+* Lecture XML durcie (pas d'entités externes, pas de réseau).
+
 ## 5. Correspondance modèle logique → objets Odoo (appliquée en phase 3 – D1 à confirmer)
 
 Le cahier des charges autorise la réutilisation des objets natifs. Correspondance retenue (en place pour les
@@ -185,22 +227,23 @@ flowchart TD
     PROJECT --> TIME[telecom_timesheet ✅]
     PROJECT --> PUR[telecom_purchase ✅]
     PROJECT --> DOC[telecom_document ✅]
+    PROJECT --> EXCHANGE[telecom_exchange ✅ moteur]
     PROD --> DOC
-    PROD --> BILL[telecom_billing]
-    PROD --> EXCHANGE[telecom_exchange]
-    PUR --> CONTROL[telecom_cost_control]
+    PROD --> BILL[telecom_billing ✅]
+    PUR --> CONTROL[telecom_cost_control ✅]
     TIME --> CONTROL
     BILL --> CONTROL
-    CONTROL --> DASH[telecom_dashboard]
-    EXCHANGE --> DASH
+    CONTROL --> DASH[telecom_dashboard ✅]
 ```
 
 Dépendances natives : `telecom_agency` → `analytic`, `hr` ✅ ; `telecom_crm` → `sale_management`, `uom` ✅ (`crm`
 au moment du pipeline commercial) ; `telecom_project` → `project`, `sale_project`, `hr` ✅ ;
 `telecom_production` → `telecom_project` ✅ ; `telecom_document` → `telecom_production` ✅ ;
 `telecom_timesheet` → `telecom_project`, `hr_timesheet` ✅ ; `telecom_purchase` → `telecom_project`, `purchase`,
-`project_purchase` ✅ ; `telecom_billing` →
-`account`, `l10n_fr_account`. Elles sont confirmées module par module (aucune dépendance circulaire).
+`project_purchase` ✅ ; `telecom_billing` → `telecom_production`, `l10n_fr_account` ✅ ;
+`telecom_cost_control` → `telecom_billing`, `telecom_timesheet`, `telecom_purchase` ✅ ; `telecom_dashboard` →
+`telecom_cost_control` ✅ ; `telecom_exchange` → `telecom_project` ✅ (indépendant de la facturation : il pourra
+alimenter production et heures dès que les formats réels seront connus). Aucune dépendance circulaire.
 
 ## 7. Infrastructure
 

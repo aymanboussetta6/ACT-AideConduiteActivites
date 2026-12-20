@@ -123,28 +123,40 @@ s'appelle « transmise au client » ; les lots d'export et les références exte
 Pas de modèle séparé de validation : le statut, le validateur et la date sont sur la ligne, chaque changement est
 dans le journal d'audit.
 
-## 7. Achats ✅, finance et contrôle de gestion 🟡
+## 7. Achats ✅, facturation ✅ et contrôle de gestion ✅
 
 | Modèle | Module | Rôle |
 |---|---|---|
 | `purchase.order` / `.line` (extension) ✅ | `telecom_purchase` | affaire (`project_id` natif de `project_purchase`), agence, centre de coûts (celui de l'affaire, ou choisi pour un achat de frais généraux), nature de coût (sous-traitance si le fournisseur est sous-traitant, achats sinon, modifiable par ligne) ; analytique de l'affaire ou du centre de coûts ; affaire et centre figés après confirmation ; engagé = commandes confirmées, hors taxes |
 | `res.partner` (extension) ✅ | `telecom_purchase` | « sous-traitant » |
-| `account.move` / `.line` (extension) | `telecom_billing` | facture liée aux lignes de production, statut d'export comptable |
-| `telecom.cost.entry` | `telecom_cost_control` | coûts consolidés par affaire / nature (salaires, sous-traitance, achats, frais) |
-| `telecom.budget.line` | `telecom_cost_control` | budget initial / actualisé par nature |
-| `telecom.margin.snapshot` | `telecom_cost_control` | photo périodique des marges (historique, jamais recalculée) |
-| `telecom.accounting.export` | `telecom_billing` | lot d'export vers le logiciel comptable, rapprochement, rejets |
+| `account.move` (extension) ✅ | `telecom_billing` (+ `telecom_cost_control`) | affaire (calculée depuis les lignes : production, commande client, ou commande fournisseur pour une facture d'achat) et agence stockées ; productions facturées ; statut d'export comptable (à exporter, dans un lot, exportée, rejetée) ; une facture de production comptabilisée ne repasse pas en brouillon ; une pièce dans un lot ou exportée non plus |
+| `account.move.line` (extension) ✅ | `telecom_billing` | lignes de production facturées (inverse du lien unique ligne de production → ligne de facture 🔒) ; article, quantité, prix, remise et unité figés sur une ligne liée |
+| `telecom.production` (extension) ✅ | `telecom_billing` | factures, « en cours de facturation » (déjà sur une facture brouillon) |
+| `project.project` (extension, calculé) ✅ | `telecom_billing` / `telecom_cost_control` | facturé HT, encaissé TTC, échu impayé, factures brouillon 💶 ; indicateurs du moteur de marge 💶 |
+| `telecom.billing.wizard` ✅ | `telecom_billing` | assistant : productions facturables d'une affaire → une facture brouillon par commande client |
+| `telecom.accounting.export` / `.line` ✅ | `telecom_billing` | lot d'export (EXPC-AAAA-NNNN) : pièces jusqu'à une date, factures fournisseurs et règlements en option, fichier FEC, totaux débit / crédit, compte rendu du logiciel comptable (nombre, total), écart de rapprochement ; ligne par pièce (dans le lot, exportée, rejetée avec motif, annulée) ; 🔒 une pièce dans un seul lot actif |
+| `telecom.cost.entry` (vue SQL, lecture seule) ✅ | `telecom_cost_control` | coûts consolidés : heures validées, lignes de commandes fournisseurs confirmées, lignes de factures fournisseurs comptabilisées ; affaire, agence, centre de coûts, nature, engagé / réel, non affecté |
+| `telecom.margin.engine` (sans table) ✅ | `telecom_cost_control` | règles de calcul centralisées (CA, coûts, marges, alertes) |
+| `telecom.margin.snapshot` ✅ | `telecom_cost_control` | photographie quotidienne ou à la demande de tous les indicateurs, alertes et limites d'une affaire ; dernière photographie marquée ; jamais modifiée (hors marque « dernière ») ni supprimée |
+| `res.company` (extension) ✅ | `telecom_cost_control` | délai de facturation (30 jours), heures hebdomadaires maximum (48 h) |
 
-## 8. Intégration – `telecom_exchange` 🟡
+Le budget par nature reste `telecom.project.budget.line` (`telecom_project`, phase 3) : pas de second modèle de
+budget.
+
+## 8. Intégration – `telecom_exchange` ✅ (moteur) · connecteurs en attente de fichiers réels
 
 | Modèle | Rôle |
 |---|---|
-| `telecom.connector` | système (FMAPP, COS, ACT, comptabilité), format, sens, paramètres |
-| `telecom.import.batch` / `.line` | lot importé : fichier archivé, empreinte SHA-256, prévisualisation, erreurs, statut |
-| `telecom.export.batch` | lot exporté : fichier, outil cible, statut |
-| `telecom.external.mapping` | correspondance colonne source → champ Odoo, transformations |
-| `telecom.external.reference` | (système, identifiant externe) → enregistrement Odoo, dates d'import et de mise à jour, statut, empreinte |
-| `telecom.sync.log`, `telecom.integration.error` | historique et anomalies |
+| `telecom.connector` | système (FMAPP, COS, ACT, comptabilité, autre), état (en attente de fichiers réels, brouillon, validé), modèle cible (parmi une liste autorisée : partenaires, sites, prestations), format (détection automatique, CSV, XLSX, XML, JSON), encodage, séparateur, ligne d'en-tête, chemin des enregistrements, colonnes clés, conduite face aux doublons (ignorer, mettre à jour), fichiers exemples |
+| `telecom.external.mapping` | colonne source → champ cible, obligatoire, transformation (espaces, majuscules, minuscules), format de date, champ de recherche pour un lien, valeur par défaut |
+| `telecom.import.batch` / `.line` | lot IMP-AAAA-NNNN : fichier archivé, empreinte SHA-256, format détecté, lignes (valeurs brutes, valeurs converties, clé externe, état, messages), compteurs, rapport d'erreurs CSV, statut (brouillon, prévisualisé, intégré, échec, annulé) |
+| `telecom.integration.error` | anomalie d'un lot (ligne, colonne, message) |
+| `telecom.export.batch` | lot EXP-AAAA-NNNN : enregistrements du modèle cible (filtre), colonnes du mapping, fichier CSV ou JSON |
+| `telecom.external.reference` | (connecteur, modèle, clé externe) → enregistrement 🔒 unique ; lot d'origine, dates |
+| `telecom.sync.log` | historique inaltérable des échanges (dépôt, prévisualisation, intégration, échec, export) |
+
+Les API REST futures s'ajouteront comme une nouvelle source d'un lot (mêmes contrôles, mêmes références
+externes), sans toucher aux modèles métier.
 
 ## 9. Relations principales
 
@@ -175,4 +187,10 @@ erDiagram
     SERVICE ||--o{ PRODUCTION_LINE : declared
     CONNECTOR ||--o{ IMPORT_BATCH : receives
     IMPORT_BATCH ||--|{ IMPORT_LINE : contains
+    CONNECTOR ||--o{ EXTERNAL_REFERENCE : identifies
+    SALE_ORDER ||--o{ INVOICE : "invoiced by"
+    INVOICE ||--|{ INVOICE_LINE : contains
+    ACCOUNTING_EXPORT ||--|{ ACCOUNTING_EXPORT_LINE : contains
+    INVOICE ||--o{ ACCOUNTING_EXPORT_LINE : "exported in"
+    PROJECT ||--o{ MARGIN_SNAPSHOT : "history of"
 ```

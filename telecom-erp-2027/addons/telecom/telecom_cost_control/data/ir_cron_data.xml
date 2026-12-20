@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="ir_cron_telecom_margin_snapshot" model="ir.cron">
+        <field name="name">ERP Télécom : photographie quotidienne des marges</field>
+        <field name="model_id" ref="model_telecom_margin_snapshot"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_take()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>
