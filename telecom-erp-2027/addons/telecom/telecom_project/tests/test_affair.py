@@ -168,7 +168,7 @@ class TestTelecomAffair(TelecomProjectCase):
         self.assertEqual(affair.telecom_margin_initial, 25000.0)
         self.assertAlmostEqual(affair.telecom_margin_initial_rate, 25.0)
         self.assertNotIn('aucune commande', affair.telecom_margin_limits)
-        self.assertIn('coûts réels non encore intégrés', affair.telecom_margin_limits)
+        self.assertIn('sources non encore intégrées', affair.telecom_margin_limits)
 
         # Révision du budget après lancement : la marge initiale ne bouge pas.
         affair.action_telecom_start()
@@ -178,3 +178,13 @@ class TestTelecomAffair(TelecomProjectCase):
         self.assertEqual(affair.telecom_margin_current, 20000.0)
         self.assertAlmostEqual(affair.telecom_margin_current_rate, 20.0)
         self.assertEqual(affair.telecom_margin_initial, 25000.0)
+
+    def test_cost_center_analytic_on_affair(self):
+        """Le compte analytique du centre de coûts est porté par l'affaire (RG-07), et suit ses changements."""
+        column = self.env['telecom.cost.center']._get_analytic_plan()._column_name()
+        affair = self.create_affair('Affaire imputée', cost_center=self.cc_mrs_fiber)
+        self.assertEqual(affair[column], self.cc_mrs_fiber.analytic_account_id)
+        affair.cost_center_id = self.cc_mrs_radio
+        self.assertEqual(affair[column], self.cc_mrs_radio.analytic_account_id)
+        standard = self.env['project.project'].create({'name': 'Projet standard'})
+        self.assertFalse(standard[column])

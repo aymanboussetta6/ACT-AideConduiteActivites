@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="project_project_view_form_telecom_timesheet" model="ir.ui.view">
+        <field name="name">project.project.form.telecom.timesheet</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="telecom_project.project_project_view_form_telecom"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_telecom_open_timesheets" type="object" class="oe_stat_button" icon="fa-clock-o"
+                        invisible="not telecom_affair_type">
+                    <field name="telecom_hours_validated" widget="statinfo" string="Heures validées"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='telecom_budget']/div[hasclass('alert')]" position="before">
+                <group string="Main-d’œuvre">
+                    <group>
+                        <field name="telecom_hours_validated" widget="float_time"/>
+                        <field name="telecom_labor_cost"/>
+                    </group>
+                    <group>
+                        <field name="telecom_hours_pending" widget="float_time"/>
+                        <field name="telecom_labor_cost_pending"/>
+                        <field name="telecom_labor_cost_missing_count" invisible="not telecom_labor_cost_missing_count"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -109,19 +109,26 @@ journal d'audit des changements d'état, sans modèle `telecom.production.valida
 s'appelle « transmise au client » ; les lots d'export et les références externes (`telecom.production.export`,
 `.external.ref`) viendront avec `telecom_exchange` (phase 7), sur les formats réels.
 
-## 6. Pointage – `telecom_timesheet` 🟡
+## 6. Pointage – `telecom_timesheet` ✅
 
 | Modèle | Champs principaux | Contraintes |
 |---|---|---|
-| `account.analytic.line` (extension) | site, intervention, activité, heure début/fin, pause, heures sup., déplacement, statut (brouillon, soumis, validé, rejeté), coût horaire figé | validé = verrouillé ; correction par contre-ligne ; 📜 |
-| `telecom.timesheet.validation` | lignes, validateur, date, résultat | une ligne ne peut être validée qu'une fois |
-| `telecom.employee.cost` | employé, coût horaire chargé, date début, date fin | 🔒 pas de chevauchement de périodes pour un employé |
+| `account.analytic.line` (extension de la ligne de temps native) | affaire (`project_id`), intervention (`task_id`), agence et centre de coûts (repris de l'affaire, stockés), site (repris de l'intervention, modifiable), activité, heures de début et de fin, pause, durée calculée, statut (brouillon, soumise, validée, refusée), date de soumission, validateur et date de validation, motif de refus, coût horaire figé 🔒 (finance, direction), « coût horaire manquant », ligne corrigée / contre-ligne | durée = fin − début − pause (fin avant début = passage de minuit) ; site de l'affaire et de l'intervention ; soumise / validée = verrouillée ; correction par contre-ligne validée + nouvelle ligne en brouillon, une seule fois ; suppression seulement en brouillon ou refusée ; 📜 |
+| `telecom.employee.cost` | employé, coût horaire chargé, date de début, date de fin, note | 🔒 finance et direction seulement ; coût > 0 ; pas de chevauchement de périodes pour un employé ; 📜 |
+| `telecom.timesheet.week` (vue SQL, lecture seule) | employé, agence, semaine, heures, heures validées, heures de référence (société), heures supplémentaires | heures de toutes les lignes d'affaires sauf refusées |
+| `telecom.activity` (extension) | « intervention obligatoire au pointage » | – |
+| `res.company` (extension) | heures hebdomadaires de référence (35 h par défaut) | – |
+| `project.project` (extension, calculé) | heures validées / en attente, main-d'œuvre validée / en attente 🔒, lignes sans coût horaire | – |
 
-## 7. Achats, finance, contrôle de gestion 🟡
+Pas de modèle séparé de validation : le statut, le validateur et la date sont sur la ligne, chaque changement est
+dans le journal d'audit.
+
+## 7. Achats ✅, finance et contrôle de gestion 🟡
 
 | Modèle | Module | Rôle |
 |---|---|---|
-| `purchase.order` / `.line` (extension) | `telecom_purchase` | affaire, site, centre de coûts ; engagement de coût |
+| `purchase.order` / `.line` (extension) ✅ | `telecom_purchase` | affaire (`project_id` natif de `project_purchase`), agence, centre de coûts (celui de l'affaire, ou choisi pour un achat de frais généraux), nature de coût (sous-traitance si le fournisseur est sous-traitant, achats sinon, modifiable par ligne) ; analytique de l'affaire ou du centre de coûts ; affaire et centre figés après confirmation ; engagé = commandes confirmées, hors taxes |
+| `res.partner` (extension) ✅ | `telecom_purchase` | « sous-traitant » |
 | `account.move` / `.line` (extension) | `telecom_billing` | facture liée aux lignes de production, statut d'export comptable |
 | `telecom.cost.entry` | `telecom_cost_control` | coûts consolidés par affaire / nature (salaires, sous-traitance, achats, frais) |
 | `telecom.budget.line` | `telecom_cost_control` | budget initial / actualisé par nature |

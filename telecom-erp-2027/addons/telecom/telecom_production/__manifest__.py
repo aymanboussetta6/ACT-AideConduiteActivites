@@ -15,7 +15,7 @@ Production réalisée sur les affaires de l'ERP Télécom 2027.
 
 Les exports vers les outils des donneurs d'ordre (FMAPP, COS…) viendront avec les fichiers réels (phase 7).
 """,
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Services/ERP Télécom',
     'author': 'ERP Télécom 2027',
     'license': 'Other proprietary',

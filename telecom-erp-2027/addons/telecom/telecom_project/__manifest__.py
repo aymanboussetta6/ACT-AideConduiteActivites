@@ -14,7 +14,7 @@ Cœur opérationnel de l'ERP Télécom 2027, construit sur les modèles natifs d
   ou équipe responsable.
 * Visibilité par agence des affaires, interventions et commandes.
 """,
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Services/ERP Télécom',
     'author': 'ERP Télécom 2027',
     'license': 'Other proprietary',

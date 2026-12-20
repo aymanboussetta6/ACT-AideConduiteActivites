@@ -129,10 +129,34 @@ pourra annuler).
 * Les exports vers les outils des donneurs d'ordre (FMAPP, COS…) ne sont pas développés : ils attendent les
   fichiers réels (phase 7).
 
+### Pointage `telecom_timesheet` et achats `telecom_purchase` (livrés)
+
+* Le **pointage** est la ligne de temps native d'Odoo (`account.analytic.line`, module `hr_timesheet`), étendue :
+  horaires, pause, activité, site, circuit brouillon → soumise → validée / refusée réécrit (la validation native
+  est réservée à Enterprise). Seules les lignes d'affaires suivent ce circuit ; les autres projets gardent le
+  pointage natif.
+* Le **coût horaire chargé** vient de `telecom.employee.cost` (période de validité) à la date de la ligne, et il
+  est figé sur la ligne : une hausse de coût ne revalorise pas les heures passées. Sans coût horaire connu, la
+  ligne vaut 0 € et elle est signalée ; la marge de l'affaire l'affiche dans ses limites.
+* Une ligne validée ne se modifie plus : la **correction** crée une contre-ligne validée (heures et coût négatifs)
+  et une nouvelle ligne en brouillon, à soumettre de nouveau.
+* **Imputation analytique** : depuis `telecom_project` 20.0.1.1.0, le compte du centre de coûts de l'affaire est
+  porté par l'affaire (colonne du plan « Centres de coûts »). Odoo le recopie de lui-même sur les lignes de temps
+  et sur les lignes d'achat : chaque coût part dans l'affaire **et** dans son centre de coûts, sans saisie.
+* Les **achats et la sous-traitance** sont les commandes fournisseurs natives (`purchase`), liées à l'affaire par
+  le champ natif de `project_purchase`. Un achat hors affaire (frais généraux) doit porter un centre de coûts.
+  Le fournisseur marqué « sous-traitant » donne la nature de coût (sous-traitance / achats), reprise par ligne.
+  L'engagé d'une affaire = commandes confirmées, hors taxes, en devise de la société.
+* Chaque module qui apporte une source de coûts ou de revenus la retire de la liste « non encore intégrées » de
+  la marge (`_telecom_margin_sources_missing`) et y ajoute ses propres limites (`_telecom_margin_limit_items`) :
+  heures non validées, lignes sans coût horaire, demandes de prix non confirmées.
+* Odoo installe automatiquement `sale_timesheet` (ventes + pointage) et `project_purchase` (projets + achats).
+
 ## 5. Correspondance modèle logique → objets Odoo (appliquée en phase 3 – D1 à confirmer)
 
 Le cahier des charges autorise la réutilisation des objets natifs. Correspondance retenue (en place pour les
-affaires, commandes, interventions et le BPU depuis la phase 3 ; à confirmer par la décision D1) :
+affaires, commandes, interventions et le BPU depuis la phase 3, pour le pointage et les achats depuis la phase 5 ;
+à confirmer par la décision D1) :
 
 | Modèle logique (cahier des charges) | Implémentation proposée | Raison |
 |---|---|---|
@@ -158,8 +182,8 @@ flowchart TD
     AGENCY --> PROJECT[telecom_project ✅]
     CRM --> PROJECT
     PROJECT --> PROD[telecom_production ✅]
-    PROJECT --> TIME[telecom_timesheet]
-    PROJECT --> PUR[telecom_purchase]
+    PROJECT --> TIME[telecom_timesheet ✅]
+    PROJECT --> PUR[telecom_purchase ✅]
     PROJECT --> DOC[telecom_document ✅]
     PROD --> DOC
     PROD --> BILL[telecom_billing]
@@ -174,7 +198,8 @@ flowchart TD
 Dépendances natives : `telecom_agency` → `analytic`, `hr` ✅ ; `telecom_crm` → `sale_management`, `uom` ✅ (`crm`
 au moment du pipeline commercial) ; `telecom_project` → `project`, `sale_project`, `hr` ✅ ;
 `telecom_production` → `telecom_project` ✅ ; `telecom_document` → `telecom_production` ✅ ;
-`telecom_timesheet` → `hr_timesheet` ; `telecom_purchase` → `purchase`, `project_purchase` ; `telecom_billing` →
+`telecom_timesheet` → `telecom_project`, `hr_timesheet` ✅ ; `telecom_purchase` → `telecom_project`, `purchase`,
+`project_purchase` ✅ ; `telecom_billing` →
 `account`, `l10n_fr_account`. Elles sont confirmées module par module (aucune dépendance circulaire).
 
 ## 7. Infrastructure

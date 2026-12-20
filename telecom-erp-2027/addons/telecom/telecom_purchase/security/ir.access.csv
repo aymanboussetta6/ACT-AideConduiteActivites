@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+telecom_purchase_order_agency_rule,Achats d'affaires : visibilité par agence,purchase.order,,crud,"['|', ('telecom_agency_id', '=', False), ('telecom_agency_id', 'in', user.telecom_visible_agency_ids.ids)]"
+telecom_purchase_order_line_agency_rule,Lignes d'achat d'affaires : visibilité par agence,purchase.order.line,,crud,"['|', ('telecom_agency_id', '=', False), ('telecom_agency_id', 'in', user.telecom_visible_agency_ids.ids)]"

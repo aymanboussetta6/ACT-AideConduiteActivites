@@ -1,5 +1,26 @@
 # Journal des versions
 
+## 0.5.0 – 20/12/2026 – Phase 5 : pointage, achats et sous-traitance
+
+* Module `telecom_timesheet` 20.0.1.0.0 : pointage sur la ligne de temps native (`account.analytic.line`) avec
+  heures de début et de fin, pause, durée calculée (travail de nuit compris), activité, site repris de
+  l'intervention ; circuit brouillon → soumise → validée / refusée (refus motivé, pas de validation de ses
+  propres heures), lignes verrouillées après soumission, correction par contre-ligne ; coûts horaires chargés
+  par période (`telecom.employee.cost`, réservés au contrôle de gestion et à la direction) figés sur chaque
+  ligne, lignes sans coût signalées ; rapport hebdomadaire des heures et heures supplémentaires (référence de
+  la société, 35 h par défaut) ; heures et main-d'œuvre validées / en attente sur l'affaire ; visibilité par
+  agence ; menus « Pointage ».
+* Module `telecom_purchase` 20.0.1.0.0 : commandes fournisseurs liées à l'affaire (ou à un centre de coûts pour
+  les frais généraux), confirmation refusée sur une affaire clôturée ou annulée, affaire et centre figés après
+  confirmation, fournisseurs « sous-traitants », nature de coût sous-traitance / achats par ligne, engagé
+  d'achats et de sous-traitance sur l'affaire (réservé aux responsables), visibilité par agence ; menus
+  « Achats ».
+* `telecom_project` 20.0.1.1.0 : le compte analytique du centre de coûts est porté par l'affaire (et recopié par
+  Odoo sur les heures et les achats) ; migration des affaires existantes ; limites de la marge alimentées par
+  chaque module (sources non encore intégrées, heures non validées, lignes sans coût, demandes de prix).
+* `telecom_production` 20.0.1.0.1 : adaptation au nouveau calcul des limites de la marge.
+* 14 nouveaux tests (122 au total).
+
 ## 0.4.0 – 20/12/2026 – Phase 4 : production et justificatifs
 
 * Module `telecom_production` 20.0.1.0.0 : déclarations de production (numéro PROD-AAAA-NNNNN, affaire, site,

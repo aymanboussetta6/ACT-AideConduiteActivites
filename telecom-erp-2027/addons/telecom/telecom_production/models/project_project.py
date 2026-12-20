@@ -41,12 +41,8 @@ class ProjectProject(models.Model):
             project.telecom_production_pending = sum(
                 p.amount_validated if p.state in ('validated', 'submitted') else p.amount_declared for p in pending)
 
-    def _compute_telecom_financials(self):
-        super()._compute_telecom_financials()
-        for project in self:
-            project.telecom_margin_limits = project.telecom_margin_limits.replace(
-                self.env._('production, facturation et coûts réels non encore intégrés'),
-                self.env._('facturation et coûts réels non encore intégrés'))
+    def _telecom_margin_sources_missing(self):
+        return [source for source in super()._telecom_margin_sources_missing() if source != self.env._('production')]
 
     def action_telecom_open_productions(self):
         self.ensure_one()

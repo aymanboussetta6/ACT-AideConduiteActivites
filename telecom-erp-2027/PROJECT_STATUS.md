@@ -1,6 +1,6 @@
 # État du projet – ERP Télécom 2027
 
-Mise à jour : 20/12/2026 · Phase en cours : **fin de la phase 4 (production et justificatifs)**
+Mise à jour : 20/12/2026 · Phase en cours : **fin de la phase 5 (pointage, achats et sous-traitance)**
 
 ## Modules
 
@@ -9,10 +9,11 @@ Mise à jour : 20/12/2026 · Phase en cours : **fin de la phase 4 (production et
 | `telecom_core` | ✅ terminé | 20.0.1.1.0 | 15 tests du module + 12 tests des mixins (`test_telecom_core`) : 27/27 réussis |
 | `telecom_agency` | ✅ terminé | 20.0.1.2.0 | 18 tests du module + 9 tests de visibilité (`test_telecom_agency`) : 27/27 réussis |
 | `telecom_crm` | ✅ partie référentielle (opérateurs, prestations, BPU) ; pipeline commercial à venir | 20.0.1.0.0 | 12/12 réussis |
-| `telecom_project` | ✅ terminé | 20.0.1.0.0 | 22/22 réussis (dont scénario financier et visibilité par agence) |
-| `telecom_production` | ✅ terminé (exports FMAPP / COS en phase 7) | 20.0.1.0.0 | 14/14 réussis (circuit complet, droits, prix figés, rejets, scénario 80 000 € acceptés) |
+| `telecom_project` | ✅ terminé | 20.0.1.1.0 | 23/23 réussis (dont scénario financier, visibilité par agence, centre de coûts analytique) |
+| `telecom_production` | ✅ terminé (exports FMAPP / COS en phase 7) | 20.0.1.0.1 | 14/14 réussis (circuit complet, droits, prix figés, rejets, scénario 80 000 € acceptés) |
 | `telecom_document` | ✅ terminé | 20.0.1.0.0 | 6/6 réussis (versions, justificatifs requis, gel après validation, droits) |
-| `telecom_timesheet`, `telecom_purchase` | ⏭ prochains (phase 5, après validation de D1) | – | – |
+| `telecom_timesheet` | ✅ terminé (D1 appliquée par défaut, à confirmer) | 20.0.1.0.0 | 9/9 réussis (durée, coût figé par période, circuit, refus, propres heures, correction, cumuls et centre de coûts, droits, heures sup.) |
+| `telecom_purchase` | ✅ terminé | 20.0.1.0.0 | 4/4 réussis (imputation, règles de confirmation, engagé 40 000 € dont 30 000 € de sous-traitance, droits) |
 | `telecom_billing`, `telecom_cost_control`, `telecom_dashboard` | à développer (phase 6) | – | – |
 | `telecom_exchange` | à développer (phase 7) | – | bloqué : fichiers d'exemple réels |
 
@@ -30,7 +31,7 @@ Mise à jour : 20/12/2026 · Phase en cours : **fin de la phase 4 (production et
 
 | Test | Résultat |
 |---|---|
-| `scripts/run_tests.sh` (installation des 6 modules et de leurs modules de test sur base neuve) : 108 tests du projet ; Odoo en compte 110 avec 2 suites JavaScript du module `web` | ✅ 0 échec, 0 erreur |
+| `scripts/run_tests.sh` (installation des 8 modules et de leurs modules de test sur base neuve) : 122 tests du projet ; Odoo en compte 124 avec 2 suites JavaScript du module `web` | ✅ 0 échec, 0 erreur |
 | Lint : ruff (Python), XML bien formé, shellcheck (scripts) | ✅ |
 | Déploiement complet `scripts/deployment.sh` (base neuve, langue française, société, modules) | ✅ |
 | Interface via Nginx en HTTPS : connexion, écrans « Types d'activités » et « Journal d'audit », sans erreur JavaScript | ✅ |
@@ -46,6 +47,8 @@ Mise à jour : 20/12/2026 · Phase en cours : **fin de la phase 4 (production et
 | Phase 3 : mise à jour réelle d'une instance de la phase 2 contenant des données (sauvegarde, installation de `telecom_crm` et `telecom_project`, montée de version du socle et des agences) | ✅ |
 | Phase 4 : mise à jour réelle d'une instance de la phase 3 contenant une affaire lancée et une commande confirmée (sauvegarde, installation de `telecom_production` et `telecom_document`, montée de version des agences) | ✅ |
 | Phase 4, navigateur : déclaration créée à l'écran (numéro PROD-2026-…, site, équipe et technicien repris de l'intervention, prix du BPU), photo déposée dans l'onglet « Justificatifs », circuit complet jusqu'à l'acceptation client par l'assistant (justificatifs figés ensuite), boutons « Production » et « Documents » et cumuls de production sur l'affaire, listes documents / types / rejets / motifs, menus ; aucune erreur JavaScript | ✅ |
+| Phase 5 : mise à jour réelle d'une instance de la phase 4 contenant une affaire lancée (sauvegarde, installation de `telecom_timesheet` et `telecom_purchase`, montée de version de `telecom_project` avec migration : centre de coûts analytique reporté sur l'affaire existante) | ✅ |
+| Phase 5, navigateur : coût horaire chargé saisi, heures saisies dans la liste (8 h calculées, site repris de l'intervention), soumises et validées par les boutons de la liste, commande à un sous-traitant sur l'affaire (nature « Sous-traitance », centre de coûts repris, confirmée), cumuls sur l'affaire (8 h, main-d'œuvre 256 €, engagé 3 000 € dont sous-traitance 3 000 €), rapport hebdomadaire (35 h de référence), menus « Pointage » et « Achats » ; aucune erreur JavaScript | ✅ |
 | Phase 3, navigateur : création d'une affaire (numéro NGT-2026-0001, centre de coûts et BPU proposés automatiquement), budget initial, lancement (budget initial figé), listes affaires / BPU / sites / interventions / commandes / équipes, menus ; aucune erreur JavaScript | ✅ |
 
 ## Tests échoués
@@ -75,6 +78,12 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
   (valeurs vides envoyées explicitement) : corrigé, et remplissage immédiat au choix de l'intervention ;
 * phase 4 : Odoo 20 refuse les octets bruts dans un champ binaire (base64 ou `BinaryValue` attendus) : pris en
   compte dans les tests.
+* phase 5 : Odoo ne recalcule le coût d'une ligne de temps que si les heures, l'employé ou le compte changent ;
+  un changement de date le recalcule désormais (coût de la période de la nouvelle date) ;
+* phase 5 : le champ des taxes des lignes d'achat s'appelle `tax_ids` en Odoo 20 (et non plus `taxes_id`) ;
+* phase 5, écran : l'affaire d'une commande fournisseur était dans l'onglet « Autres informations » : remontée
+  sous le fournisseur avec le centre de coûts, l'agence et la nature de coût ; bouton « Achats » en doublon du
+  bouton natif « Bons de commande fournisseur » retiré ; libellé des limites de la marge corrigé.
 
 ## Non vérifié dans cet environnement
 
@@ -86,7 +95,7 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 
 | # | Sujet | Proposition |
 |---|---|---|
-| D1 | Correspondance des modèles avec les objets natifs (affaire = `project.project` étendu, intervention = `project.task`, commande = `sale.order`, pointage = `account.analytic.line` étendue) | **appliquée par défaut en phase 3** pour avancer (affaires, interventions, commandes) ; à confirmer avant la phase 5 (pointage). Détail : `docs/architecture/ARCHITECTURE.md` § 5 |
+| D1 | Correspondance des modèles avec les objets natifs (affaire = `project.project` étendu, intervention = `project.task`, commande = `sale.order`, pointage = `account.analytic.line` étendue, achats = `purchase.order`) | **appliquée par défaut** (phase 3 : affaires, interventions, commandes ; phase 5 : pointage et achats) ; **à confirmer**. Détail : `docs/architecture/ARCHITECTURE.md` § 5 |
 | D2 | Préfixe des références d'affaires | en place : `NGT-AAAA-NNNN`, modifiable dans la séquence « Affaires ERP Télécom ». **« NGT » correspond au sous-traitant Next Generation Telecom** : quel préfixe pour les affaires de PJ Telecom (ex. `PJT-2027-0001`) ? |
 | D3 | Emplacement du code : le socle est provisoirement dans le dossier `telecom-erp-2027/` du dépôt ACT | créer le dépôt `telecom-erp-2027` et y transférer l'historique |
 | D4 | Facture électronique (émission obligatoire pour les PME en septembre 2027) : si Odoo émet les factures, elles doivent passer par une plateforme agréée | soit `l10n_fr_pdp` d'Odoo (conditions commerciales à vérifier), soit émission par le logiciel comptable actuel à partir de l'export Odoo ; à trancher avec l'expert-comptable avant la phase 6 |
@@ -99,10 +108,15 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 | D13 | Justificatifs exigés pour valider une déclaration (ex. photos avant / après pour la fibre, compte rendu pour la vidéosurveillance) | aucun type requis par défaut ; à choisir par métier dans « Configuration › Types de documents » (case « requis », types d'activité concernés) |
 | D14 | Acceptation client : qui transmet et qui saisit l'acceptation ou le rejet (responsable d'affaires seul aujourd'hui) ; délai de relance d'une production transmise sans réponse | à préciser avec les exemples de déclarations |
 | D12 | Contrats de maintenance (sécurité incendie, vidéosurveillance, bornes) | à préciser : existent-ils ? non prévus au cahier des charges |
+| D15 | Heures supplémentaires : référence hebdomadaire, calcul par jour, majorations (25 % / 50 %), contingent annuel, temps de déplacement, travail de nuit et du dimanche | en place : heures au-delà de 35 h par semaine (référence modifiable par société) ; le reste attend les règles RH (convention collective, accords) |
+| D16 | Coûts horaires chargés : qui les fournit et les saisit (paie, expert-comptable, contrôle de gestion), à quel rythme ; coût des sous-traitants en régie | saisie réservée au contrôle de gestion et à la direction ; une ligne sans coût est signalée |
+| D17 | Sous-traitants : suivi des attestations de vigilance (URSSAF, tous les 6 mois) et des contrats de sous-traitance | **non développé** (hors cahier des charges) ; proposition : type de document « attestation de vigilance » avec date d'échéance et alerte, commande bloquée si l'attestation a expiré |
 | D6 | Kit Odoo 19 réalisé précédemment (branche `claude/pointage-controle-gestion-skue3l`, dossier `erp-odoo/`) | remplacé par ce socle Odoo 20 ; le connecteur ACT ↔ Odoo de cette branche sera repris en phase 7 |
 
 ## Points bloquants
 
+* Pointage : règles RH (D15) et coûts horaires chargés réels (D16).
+* Facturation (phase 6) : décision D4, exemple de facture, format d'import du logiciel comptable, plan de comptes.
 * Production : exemples réels de déclarations, règles de contrôle par opérateur et justificatifs attendus (D13, D14) pour affiner les contrôles.
 * Import des BPU et des commandes opérateurs : fichiers réels anonymisés (le référentiel se saisit à la main d'ici là).
 * Dépôt `telecom-erp-2027` créé mais pas encore accessible depuis la session de développement (autorisation de l'application GitHub de Claude, ou nouvelle session avec ce dépôt sélectionné).
@@ -113,8 +127,10 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 
 1. Valider les décisions D1, D2, D8 à D12 (et D3 à D6) ; confirmer les codes des agences et le découpage des centres de coûts.
 2. Saisir l'organisation réelle (D7), les prestations et un premier BPU réel pour une démonstration.
-3. Phase 5 : `telecom_timesheet` (pointage sur `account.analytic.line`, validation, coûts horaires historisés) et
-   `telecom_purchase` (achats et sous-traitance par affaire) — nécessite la validation de D1 (pointage) et les
-   règles RH (heures supplémentaires, coûts chargés).
-4. Constituer le dossier de fichiers réels anonymisés (BPU, commandes, exports FMAPP / COS / ACT, facture, export
+3. Confirmer D1 (pointage et achats sur les objets natifs), D15 à D17 ; fournir un exemple de pointage et les
+   coûts horaires chargés (anonymisés pour les tests).
+4. Phase 6 : `telecom_billing` (facturation de la production éligible, sans double facturation, export comptable),
+   `telecom_cost_control` (scénario NGT-2027-0001 complet) et `telecom_dashboard` — nécessite D4 (facture
+   électronique), un exemple de facture et le format d'import du logiciel comptable.
+5. Constituer le dossier de fichiers réels anonymisés (BPU, commandes, exports FMAPP / COS / ACT, facture, export
    comptable, pointage).

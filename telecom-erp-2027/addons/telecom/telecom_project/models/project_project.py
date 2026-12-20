@@ -166,8 +166,20 @@ class ProjectProject(models.Model):
                 limits.append(self.env._('aucune commande confirmée'))
             if not lines:
                 limits.append(self.env._('budget de coûts non saisi'))
-            limits.append(self.env._('production, facturation et coûts réels non encore intégrés'))
+            limits += project._telecom_margin_limit_items()
+            missing = self._telecom_margin_sources_missing()
+            if missing:
+                limits.append(self.env._('sources non encore intégrées : %(sources)s', sources=', '.join(missing)))
             project.telecom_margin_limits = ' ; '.join(limits)
+
+    def _telecom_margin_sources_missing(self):
+        """Sources de la marge pas encore intégrées : chaque module métier retire la sienne."""
+        return [self.env._('production'), self.env._('facturation'), self.env._('pointage'), self.env._('achats')]
+
+    def _telecom_margin_limit_items(self):
+        """Limites propres à l'affaire (données provisoires ou manquantes), complétées par les modules métiers."""
+        self.ensure_one()
+        return []
 
     @api.depends('reference')
     def _compute_display_name(self):
@@ -189,6 +201,17 @@ class ProjectProject(models.Model):
                 raise ValidationError(self.env._(
                     '%(affair)s : une affaire client doit avoir un client.', affair=project.display_name))
 
+    def _telecom_sync_cost_center_analytic(self):
+        """Porte le compte analytique du centre de coûts sur l'affaire (plan « Centres de coûts ») : Odoo le reporte
+        ensuite sur les pointages et les lignes d'achat de l'affaire (RG-07)."""
+        column = self.env['telecom.cost.center']._get_analytic_plan()._column_name()
+        if column not in self._fields:
+            return
+        for project in self.sudo().filtered('telecom_affair_type'):
+            account = project.cost_center_id.analytic_account_id
+            if project[column] != account:
+                project[column] = account
+
     def _telecom_reference_required(self, vals):
         return bool(vals.get('telecom_affair_type'))
 
@@ -203,7 +226,9 @@ class ProjectProject(models.Model):
                 vals.setdefault('privacy_visibility', 'employees')
             if vals.get('telecom_affair_type') == 'client':
                 vals.setdefault('allow_billable', True)
-        return super().create(vals_list)
+        projects = super().create(vals_list)
+        projects._telecom_sync_cost_center_analytic()
+        return projects
 
     def write(self, vals):
         if 'telecom_affair_type' in vals and not vals['telecom_affair_type'] and self.filtered('reference'):
@@ -215,6 +240,8 @@ class ProjectProject(models.Model):
         if vals.get('telecom_affair_type'):
             for project in self.filtered(lambda p: not p.reference):
                 project.reference = self._telecom_next_reference({})
+        if {'telecom_affair_type', 'cost_center_id', 'agency_id'} & set(vals):
+            self._telecom_sync_cost_center_analytic()
         return result
 
     def unlink(self):

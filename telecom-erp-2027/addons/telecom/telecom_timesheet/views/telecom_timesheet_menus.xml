@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_telecom_timesheet_root" name="Pointage" parent="telecom_core.menu_telecom_root" sequence="25"/>
+    <menuitem id="menu_telecom_timesheet" name="Heures" parent="menu_telecom_timesheet_root"
+              action="telecom_timesheet_action" sequence="10"/>
+    <menuitem id="menu_telecom_timesheet_to_validate" name="À valider" parent="menu_telecom_timesheet_root"
+              action="telecom_timesheet_to_validate_action" sequence="20"
+              groups="telecom_core.group_telecom_project_manager"/>
+    <menuitem id="menu_telecom_timesheet_week" name="Heures par semaine" parent="menu_telecom_timesheet_root"
+              action="telecom_timesheet_week_action" sequence="30"
+              groups="telecom_core.group_telecom_project_manager,telecom_core.group_telecom_finance,telecom_core.group_telecom_management"/>
+    <menuitem id="menu_telecom_employee_cost" name="Coûts horaires chargés" parent="menu_telecom_timesheet_root"
+              action="telecom_employee_cost_action" sequence="40"
+              groups="telecom_core.group_telecom_finance,telecom_core.group_telecom_management"/>
+</odoo>

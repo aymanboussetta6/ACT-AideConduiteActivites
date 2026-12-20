@@ -7,8 +7,8 @@
 | 3 | `telecom_crm` | Opérateurs, prestations, BPU versionnés (livré) ; opportunités, pipeline (à venir) | ✅ référentiel livré |
 | 4 | `telecom_project` | Affaires, commandes, budgets, sites, équipes, interventions | ✅ livré |
 | 5 | `telecom_production` | Déclarations de production, validation, rejets | ✅ livré |
-| 6 | `telecom_timesheet` | Pointage, validation, coûts horaires historisés | à développer (phase 5) |
-| 7 | `telecom_purchase` | Achats et sous-traitance par affaire | à développer (phase 5) |
+| 6 | `telecom_timesheet` | Pointage, validation, coûts horaires historisés | ✅ livré |
+| 7 | `telecom_purchase` | Achats et sous-traitance par affaire | ✅ livré |
 | 8 | `telecom_billing` | Facturation de la production, export comptable | à développer (phase 6) |
 | 9 | `telecom_cost_control` | Budgets, coûts, marges, écarts, alertes | à développer (phase 6) |
 | 10 | `telecom_document` | DOE, photos, plans, justificatifs, versions | ✅ livré |
