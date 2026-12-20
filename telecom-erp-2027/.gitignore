@@ -6,6 +6,10 @@ config/odoo.conf
 config/users.csv
 docker/nginx/certs/*
 !docker/nginx/certs/.gitkeep
+docker/nginx/acme/*
+!docker/nginx/acme/.gitkeep
+docker/nginx/access/*
+!docker/nginx/access/.gitkeep
 
 # Sauvegardes et données
 backups/

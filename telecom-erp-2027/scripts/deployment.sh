@@ -21,13 +21,34 @@ done
 chmod 600 .env
 load_env
 
-# 1 bis. Certificat HTTPS : auto-signé si aucun certificat n'est fourni (à remplacer par celui de l'autorité interne).
+# 1 bis. Certificat HTTPS : auto-signé si aucun certificat n'est fourni (remplacé par celui de l'autorité interne,
+# ou par Let's Encrypt après le démarrage si CERT_MODE=letsencrypt).
 if [ ! -f docker/nginx/certs/server.crt ]; then
   log "certificat auto-signé pour ${SERVER_NAME}"
   openssl req -x509 -nodes -newkey rsa:2048 -days 825 -subj "/CN=${SERVER_NAME}" \
     -addext "subjectAltName=DNS:${SERVER_NAME}" \
     -keyout docker/nginx/certs/server.key -out docker/nginx/certs/server.crt 2>/dev/null
   chmod 600 docker/nginx/certs/server.key
+fi
+
+# 1 ter. Restriction facultative par adresse (ACCESS_ALLOW : CIDR séparés par des virgules ; vide = ouvert).
+access_file=docker/nginx/access/allow.conf
+if [ -n "${ACCESS_ALLOW:-}" ]; then
+  : > "$access_file.tmp"
+  IFS=',' read -ra ranges <<< "$ACCESS_ALLOW"
+  for range in "${ranges[@]}"; do
+    range="${range// /}"
+    if [[ ! "$range" =~ ^[0-9A-Fa-f:.]+(/[0-9]{1,3})?$ ]]; then
+      echo "✘ ACCESS_ALLOW : « ${range} » n'est pas une adresse ou une plage (ex. 203.0.113.0/24)." >&2
+      rm -f "$access_file.tmp"; exit 1
+    fi
+    echo "allow ${range};" >> "$access_file.tmp"
+  done
+  echo "deny all;" >> "$access_file.tmp"
+  mv "$access_file.tmp" "$access_file"
+  log "accès limité à : ${ACCESS_ALLOW}"
+else
+  rm -f "$access_file"
 fi
 
 # 2. Image Odoo.
@@ -91,5 +112,8 @@ fi
 
 # 7. Démarrage.
 "${COMPOSE[@]}" up -d
+if [ "${CERT_MODE:-selfsigned}" = "letsencrypt" ]; then
+  "$ROOT/scripts/certificate.sh"
+fi
 log "ERP disponible : https://${SERVER_NAME} (sur le serveur : http://127.0.0.1:${ODOO_LOCAL_PORT:-8069})"
 log "connexion ${ADMIN_LOGIN} / mot de passe ADMIN_PASSWORD de .env (à changer, puis activer la double authentification)"

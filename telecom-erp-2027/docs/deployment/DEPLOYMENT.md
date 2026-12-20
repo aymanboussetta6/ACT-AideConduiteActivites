@@ -44,7 +44,9 @@ scripts/deployment.sh        # génère les secrets, la configuration, le certif
   (Paramètres › Utilisateurs). Profils : `technicien`, `responsable_affaires`, `directeur_operations`,
   `controle_gestion`, `direction`, `administrateur`.
 * Le certificat auto-signé généré (`docker/nginx/certs/`) est à remplacer par un certificat de l'autorité
-  interne de l'entreprise si elle existe (mêmes noms de fichiers : `server.crt`, `server.key`).
+  interne de l'entreprise si elle existe (mêmes noms de fichiers : `server.crt`, `server.key`). Serveur
+  accessible depuis Internet : `CERT_MODE=letsencrypt` (certificat obtenu et renouvelé par
+  `scripts/certificate.sh`), voir `HEBERGEMENT_EN_LIGNE.md`.
 * Première connexion : `https://<SERVER_NAME>`, compte `ADMIN_LOGIN` ; changer le mot de passe et activer la
   double authentification (Préférences > Sécurité du compte).
 * `telecom_billing` installe la localisation française (`l10n_fr_account`) : le plan comptable français est

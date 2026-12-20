@@ -31,6 +31,7 @@ scripts/deployment.sh       # installation d'une instance (voir docs/deployment/
 * [Règles de gestion](docs/business_rules/BUSINESS_RULES.md)
 * [Feuille de route](docs/DEVELOPMENT_ROADMAP.md)
 * [Déploiement, sauvegarde](docs/deployment/DEPLOYMENT.md)
+* [Mise en ligne sur erp.pj-telecom.com](docs/deployment/HEBERGEMENT_EN_LIGNE.md)
 * [Sécurité](docs/deployment/SECURITE.md) · [Supervision](docs/deployment/SUPERVISION.md) · [Mise en production](docs/deployment/MISE_EN_PRODUCTION.md)
 * [Recette](docs/recette/RECETTE.md) · [Reprise des données](docs/recette/REPRISE_DONNEES.md)
 * [Manuels utilisateurs](docs/user_manual/README.md)

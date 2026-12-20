@@ -1,5 +1,6 @@
 # Reverse proxy Odoo. ${SERVER_NAME} est remplacé au démarrage du conteneur (envsubst).
-# Certificat : docker/nginx/certs/server.crt et server.key (autorité interne ou auto-signé, voir scripts/deployment.sh).
+# Certificat : docker/nginx/certs/server.crt et server.key (auto-signé, autorité interne ou Let's Encrypt :
+# CERT_MODE dans .env, voir scripts/certificate.sh).
 upstream odoo_http { server odoo:8069; }
 upstream odoo_ws   { server odoo:8072; }
 
@@ -16,7 +17,10 @@ map $http_upgrade $connection_upgrade {
 server {
     listen 80;
     server_name ${SERVER_NAME};
-    return 301 https://$host$request_uri;
+    server_tokens off;
+    # Validation Let's Encrypt (http-01) : seul contenu servi en HTTP.
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://$host$request_uri; }
 }
 
 server {
@@ -29,6 +33,8 @@ server {
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_session_cache shared:SSL:10m;
     server_tokens off;                # pas de numéro de version de Nginx dans les réponses
+    # Restriction facultative par adresse (ACCESS_ALLOW dans .env, fichier généré par scripts/deployment.sh).
+    include /etc/nginx/access/*.conf;
 
     # En-têtes de sécurité posés ici une seule fois (ceux d'Odoo sont retirés pour éviter les doublons).
     proxy_hide_header X-Frame-Options;

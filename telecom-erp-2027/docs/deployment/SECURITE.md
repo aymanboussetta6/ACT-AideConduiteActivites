@@ -21,7 +21,10 @@ que les données de ses agences et de son profil ; la direction générale voit 
 
 ## Exposition réseau
 
-* Accès uniquement par le réseau interne ou le VPN ; seul Nginx est exposé (80 → redirection, 443).
+* Serveur interne : accès par le réseau interne ou le VPN. Hébergement en ligne (D24, `HEBERGEMENT_EN_LIGNE.md`) :
+  certificat Let's Encrypt (`CERT_MODE=letsencrypt`), double authentification obligatoire, restriction
+  facultative par adresse (`ACCESS_ALLOW`), pare-feu 22 / 80 / 443.
+* Seul Nginx est exposé (80 : validation du certificat et redirection, 443).
   Odoo n'écoute que sur `127.0.0.1` ; PostgreSQL n'est pas exposé.
 * Gestionnaire de bases (`/web/database/*`) et service XML-RPC des bases (`/xmlrpc/db`) bloqués (403) ;
   `list_db = False`.
