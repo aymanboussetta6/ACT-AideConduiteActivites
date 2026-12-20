@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <menuitem id="menu_telecom_document" name="Documents" parent="telecom_project.menu_telecom_affairs"
-              action="telecom_document_action" sequence="60"/>
-    <menuitem id="menu_telecom_document_type" name="Types de documents" parent="telecom_core.menu_telecom_config"
-              action="telecom_document_type_action" sequence="50"/>
-</odoo>

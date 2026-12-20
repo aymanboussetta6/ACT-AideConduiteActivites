@@ -1,7 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_telecom_agency_user,Agences : lecture,telecom.agency,telecom_core.group_telecom_user,r,
-access_telecom_agency_admin,Agences : administration,telecom.agency,telecom_core.group_telecom_admin,crud,
-access_telecom_cost_center_user,Centres de coûts : lecture,telecom.cost.center,telecom_core.group_telecom_user,r,
-access_telecom_cost_center_admin,Centres de coûts : administration,telecom.cost.center,telecom_core.group_telecom_admin,crud,
-access_hr_employee_telecom_user,Employés : lecture (agences autorisées),hr.employee,telecom_core.group_telecom_user,r,"[('agency_id', 'child_of', user.telecom_agency_ids.ids)]"
-access_hr_employee_telecom_management,Employés : lecture direction générale,hr.employee,telecom_core.group_telecom_management,r,
