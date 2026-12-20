@@ -1,7 +1,0 @@
-# Surcouche développement : modules montés en direct (rechargement par -u), mode dev, pas de Nginx obligatoire.
-# Usage : docker compose -f docker/docker-compose.yml -f docker/docker-compose.dev.yml up -d db odoo
-services:
-  odoo:
-    volumes:
-      - ../addons/telecom:/mnt/telecom-addons:ro
-      - ../tests/addons:/mnt/telecom-test-addons:ro

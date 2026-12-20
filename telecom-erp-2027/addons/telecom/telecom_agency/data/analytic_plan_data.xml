@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <!-- Plan analytique des centres de coûts : un compte analytique par centre, créé automatiquement. -->
-    <record id="analytic_plan_cost_centers" model="account.analytic.plan">
-        <field name="name">Centres de coûts</field>
-        <field name="description">Comptes analytiques des centres de coûts de l'ERP Télécom (créés et tenus à jour automatiquement).</field>
-        <field name="sequence">5</field>
-    </record>
-</odoo>

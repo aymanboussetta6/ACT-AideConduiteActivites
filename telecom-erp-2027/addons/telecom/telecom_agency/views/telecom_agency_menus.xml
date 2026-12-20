@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <menuitem id="menu_telecom_organisation" name="Organisation" parent="telecom_core.menu_telecom_config" sequence="5"/>
-    <menuitem id="menu_telecom_agency" name="Agences et directions" parent="menu_telecom_organisation" sequence="10"
-              action="telecom_agency_action"/>
-    <menuitem id="menu_telecom_cost_center" name="Centres de coûts" parent="menu_telecom_organisation" sequence="20"
-              action="telecom_cost_center_action"/>
-</odoo>

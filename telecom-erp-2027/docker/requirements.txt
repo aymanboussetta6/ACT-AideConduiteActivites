@@ -1,1 +1,0 @@
-# Dépendances Python supplémentaires des modules ERP Télécom (une par ligne, versions figées).
