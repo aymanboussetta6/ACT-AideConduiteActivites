@@ -3,6 +3,11 @@
 upstream odoo_http { server odoo:8069; }
 upstream odoo_ws   { server odoo:8072; }
 
+# Connexion : au plus 20 tentatives par minute et par adresse (complète le blocage d'Odoo après 5 échecs,
+# compté par processus Odoo).
+limit_req_zone $binary_remote_addr zone=telecom_login:10m rate=20r/m;
+limit_req_status 429;
+
 map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      close;
@@ -23,7 +28,11 @@ server {
     ssl_certificate_key /etc/nginx/certs/server.key;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_session_cache shared:SSL:10m;
+    server_tokens off;                # pas de numéro de version de Nginx dans les réponses
 
+    # En-têtes de sécurité posés ici une seule fois (ceux d'Odoo sont retirés pour éviter les doublons).
+    proxy_hide_header X-Frame-Options;
+    proxy_hide_header X-Content-Type-Options;
     add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options SAMEORIGIN always;
@@ -39,9 +48,19 @@ server {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Real-IP $remote_addr;
+    # Cookie de session : transmis seulement en HTTPS et pas aux requêtes venant d'autres sites.
+    proxy_cookie_flags session_id secure samesite=lax;
 
     # Base de données : gestionnaire désactivé côté Odoo (list_db = False) et bloqué ici.
     location ~ ^/web/database/ { return 403; }
+    # Service « bases de données » de l'API (XML-RPC) : inutile hors administration, il renvoie des traces techniques.
+    location ~ ^/xmlrpc/(2/)?db { return 403; }
+
+    location ~ ^/(web/login|web/session/authenticate|web/reset_password) {
+        limit_req zone=telecom_login burst=10 nodelay;
+        proxy_pass http://odoo_http;
+        proxy_redirect off;
+    }
 
     location /websocket {
         proxy_pass http://odoo_ws;

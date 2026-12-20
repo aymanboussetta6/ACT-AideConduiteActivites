@@ -32,10 +32,20 @@ scripts/deployment.sh        # génère les secrets, la configuration, le certif
 ```
 
 * Les secrets (`POSTGRES_PASSWORD`, `ODOO_MASTER_PASSWORD`, `ADMIN_PASSWORD`) sont générés dans `.env` (droits 600).
+  Le mot de passe maître est écrit **haché** (PBKDF2-SHA512) dans `config/odoo.conf`.
+* Paramètres de sécurité (`PASSWORD_MIN_LENGTH`, `SESSION_MAX_INACTIVITY_HOURS`, `LOGIN_COOLDOWN_*`,
+  `TOTP_POLICY`) appliqués à chaque déploiement : voir `SECURITE.md`. Les modules `auth_totp_mail` et
+  `auth_password_policy` font partie de `ODOO_MODULES`.
+* Reprise des données de référence : `docs/recette/REPRISE_DONNEES.md` ; bascule : `MISE_EN_PRODUCTION.md`.
 * Le certificat auto-signé généré (`docker/nginx/certs/`) est à remplacer par un certificat de l'autorité
   interne de l'entreprise si elle existe (mêmes noms de fichiers : `server.crt`, `server.key`).
 * Première connexion : `https://<SERVER_NAME>`, compte `ADMIN_LOGIN` ; changer le mot de passe et activer la
   double authentification (Préférences > Sécurité du compte).
+* `telecom_billing` installe la localisation française (`l10n_fr_account`) : le plan comptable français est
+  chargé automatiquement pour une société française (vérifier le pays de la société dans `.env` / les paramètres).
+  Comptes, journaux et taxes sont à valider avec l'expert-comptable avant la première facture (décision D20).
+* Les connecteurs FMAPP, COS, ACT et logiciel comptable sont créés « en attente de fichiers réels » : ils ne
+  peuvent rien importer tant que l'administrateur fonctionnel ne les a pas configurés et validés.
 
 ## Mise à jour (nouvelle version des modules)
 
@@ -63,11 +73,16 @@ Planification conseillée (`crontab -e` de l'utilisateur qui gère Docker) :
 
 Une sauvegarde qui reste sur le même disque ne protège de rien : renseigner `BACKUP_REMOTE` (NAS, autre site).
 
+Durées mesurées sur une base fictive de 1 000 affaires (340 Mo) : sauvegarde 3 s (14 Mo), vérification de
+restauration 11 s.
+
 ## Vérifications faites sur la version actuelle
 
 Installation neuve, connexion HTTPS via Nginx, blocage du gestionnaire de bases, sauvegarde, vérification de
 restauration, détection d'une sauvegarde corrompue, restauration complète, mise à jour avec sauvegarde
-préalable : tous vérifiés le 19/12/2026 sur Odoo 20.0 / PostgreSQL 16 (voir `PROJECT_STATUS.md`).
+préalable : tous vérifiés le 19/12/2026 sur Odoo 20.0 / PostgreSQL 16 ; durcissement de sécurité, contrôle de
+santé, sauvegarde et restauration d'une base de 1 000 affaires vérifiés le 20/12/2026 (voir `PROJECT_STATUS.md`
+et `docs/recette/RECETTE.md`).
 
 ## Exploitation courante
 
@@ -75,4 +90,7 @@ préalable : tous vérifiés le 19/12/2026 sur Odoo 20.0 / PostgreSQL 16 (voir `
 cd telecom-erp-2027
 docker compose --project-directory docker --env-file .env -f docker/docker-compose.yml ps        # état
 docker compose --project-directory docker --env-file .env -f docker/docker-compose.yml logs -f odoo   # journaux
+scripts/healthcheck.sh                                                                             # contrôle de santé
 ```
+
+Supervision, journaux et tâches périodiques : `SUPERVISION.md`.

@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Fiche projet : volet « affaire » -->
+    <record id="project_project_view_form_telecom" model="ir.ui.view">
+        <field name="name">project.project.form.telecom</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_telecom_start" type="object" string="Lancer l'affaire" class="btn-primary"
+                        invisible="not telecom_affair_type or telecom_state not in ['draft', 'on_hold']"
+                        groups="telecom_core.group_telecom_project_manager"
+                        confirm="Au lancement, le budget initial de l'affaire est figé. Continuer ?"/>
+                <button name="action_telecom_hold" type="object" string="Suspendre"
+                        invisible="not telecom_affair_type or telecom_state != 'in_progress'"
+                        groups="telecom_core.group_telecom_project_manager"/>
+                <button name="action_telecom_done" type="object" string="Travaux terminés"
+                        invisible="not telecom_affair_type or telecom_state != 'in_progress'"
+                        groups="telecom_core.group_telecom_project_manager"/>
+                <button name="action_telecom_start" type="object" string="Rouvrir"
+                        invisible="not telecom_affair_type or telecom_state != 'done'"
+                        groups="telecom_core.group_telecom_project_manager"/>
+                <button name="action_telecom_close" type="object" string="Clôturer"
+                        invisible="not telecom_affair_type or telecom_state != 'done'"
+                        groups="telecom_core.group_telecom_operations_director"
+                        confirm="Une affaire clôturée n'est plus modifiable. Continuer ?"/>
+                <button name="action_telecom_cancel" type="object" string="Annuler l'affaire"
+                        invisible="not telecom_affair_type or telecom_state not in ['draft', 'on_hold']"
+                        groups="telecom_core.group_telecom_project_manager"
+                        confirm="Annuler cette affaire ?"/>
+                <button name="action_telecom_reset" type="object" string="Remettre à lancer"
+                        invisible="not telecom_affair_type or telecom_state != 'cancelled'"
+                        groups="telecom_core.group_telecom_operations_director"/>
+                <field name="telecom_state" widget="statusbar" invisible="not telecom_affair_type"
+                       statusbar_visible="draft,in_progress,done,closed"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_telecom_open_sites" type="object" class="oe_stat_button" icon="fa-map-marker"
+                        invisible="not telecom_affair_type">
+                    <field name="telecom_site_count" widget="statinfo" string="Sites"/>
+                </button>
+                <button name="action_telecom_open_orders" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                        invisible="not telecom_affair_type"
+                        groups="telecom_core.group_telecom_project_manager,telecom_core.group_telecom_finance">
+                    <field name="telecom_order_count" widget="statinfo" string="Commandes"/>
+                </button>
+            </xpath>
+            <xpath expr="//sheet/group" position="before">
+                <div name="telecom_reference" class="text-muted fs-4 mb-2" invisible="not reference">
+                    <field name="reference" readonly="1"/>
+                </div>
+            </xpath>
+            <xpath expr="//notebook/page[@name='description']" position="before">
+                <page name="telecom_affair" string="Affaire">
+                    <group>
+                        <group>
+                            <field name="telecom_affair_type" readonly="telecom_state in ['closed', 'cancelled']"/>
+                            <field name="agency_id" options="{'no_create': True}"
+                                   invisible="not telecom_affair_type" required="telecom_affair_type"
+                                   readonly="telecom_state in ['closed', 'cancelled']"/>
+                            <field name="cost_center_id" options="{'no_create': True}"
+                                   invisible="not telecom_affair_type" required="telecom_affair_type"
+                                   readonly="telecom_state in ['closed', 'cancelled']"/>
+                            <field name="telecom_client_ref" invisible="not telecom_affair_type"
+                                   readonly="telecom_state in ['closed', 'cancelled']"/>
+                        </group>
+                        <group invisible="not telecom_affair_type">
+                            <field name="telecom_operator_id" options="{'no_create': True}"
+                                   readonly="telecom_state in ['closed', 'cancelled']"/>
+                            <field name="telecom_price_list_id" options="{'no_create': True}"
+                                   readonly="telecom_state in ['closed', 'cancelled']"/>
+                            <field name="telecom_works_manager_id" widget="many2one_avatar_user"
+                                   readonly="telecom_state in ['closed', 'cancelled']"/>
+                        </group>
+                    </group>
+                </page>
+                <page name="telecom_budget" string="Budget et marge" invisible="not telecom_affair_type"
+                      groups="telecom_core.group_telecom_project_manager,telecom_core.group_telecom_finance">
+                    <field name="telecom_currency_id" invisible="1"/>
+                    <field name="telecom_budget_line_ids" readonly="telecom_state in ['closed', 'cancelled']">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="nature"/>
+                            <field name="name"/>
+                            <field name="initial_amount" sum="Total" readonly="parent.telecom_state != 'draft'"/>
+                            <field name="current_amount" sum="Total" readonly="parent.telecom_state == 'draft'"/>
+                            <field name="note" optional="show"/>
+                            <field name="currency_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                    <group>
+                        <group string="Prévisionnel initial">
+                            <field name="telecom_ordered_amount"/>
+                            <field name="telecom_budget_initial"/>
+                            <field name="telecom_margin_initial"/>
+                            <field name="telecom_margin_initial_rate" widget="float" digits="[16, 1]"/>
+                        </group>
+                        <group string="Prévisionnel révisé">
+                            <field name="telecom_budget_current"/>
+                            <field name="telecom_margin_current"/>
+                            <field name="telecom_margin_current_rate" widget="float" digits="[16, 1]"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning mb-0" role="status" invisible="not telecom_margin_limits">
+                        <strong>Limites du calcul : </strong><field name="telecom_margin_limits" class="d-inline"/>
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Liste des affaires -->
+    <record id="telecom_affair_view_list" model="ir.ui.view">
+        <field name="name">project.project.list.telecom.affair</field>
+        <field name="model">project.project</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Affaires" decoration-muted="telecom_state in ['closed', 'cancelled']"
+                  decoration-warning="telecom_state == 'on_hold'">
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="telecom_operator_id" optional="show"/>
+                <field name="agency_id"/>
+                <field name="cost_center_id" optional="hide"/>
+                <field name="user_id" string="Responsable d'affaires" widget="many2one_avatar_user" optional="show"/>
+                <field name="telecom_works_manager_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="date_start" optional="hide"/>
+                <field name="date" optional="hide"/>
+                <field name="telecom_state" widget="badge" decoration-info="telecom_state == 'draft'"
+                       decoration-success="telecom_state == 'in_progress'"
+                       decoration-warning="telecom_state == 'on_hold'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="project_project_view_search_telecom" model="ir.ui.view">
+        <field name="name">project.project.search.telecom</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.view_project_project_filter"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="reference"/>
+                <field name="agency_id"/>
+                <field name="telecom_operator_id"/>
+            </field>
+            <xpath expr="//search/group" position="before">
+                <separator/>
+                <filter name="filter_telecom_affair" string="Affaires" domain="[('telecom_affair_type', '!=', False)]"/>
+                <filter name="filter_telecom_open" string="Affaires ouvertes"
+                        domain="[('telecom_state', 'in', ['draft', 'in_progress', 'on_hold', 'done'])]"/>
+            </xpath>
+            <xpath expr="//search/group" position="inside">
+                <filter name="group_telecom_agency" string="Agence" context="{'group_by': 'agency_id'}"/>
+                <filter name="group_telecom_state" string="État de l'affaire" context="{'group_by': 'telecom_state'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="telecom_affair_action" model="ir.actions.act_window">
+        <field name="name">Affaires</field>
+        <field name="res_model">project.project</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('telecom_affair_type', '!=', False)]</field>
+        <field name="context">{'default_telecom_affair_type': 'client', 'default_allow_billable': True, 'search_default_filter_telecom_open': 1}</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('telecom_affair_view_list')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('project.edit_project')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créer une affaire</p>
+            <p>Une affaire porte un numéro unique (NGT-AAAA-NNNN), une agence, un centre de coûts, un client,
+               ses commandes, son budget, ses sites et ses interventions.</p>
+        </field>
+    </record>
+</odoo>

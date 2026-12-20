@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_activity_view_form_timesheet" model="ir.ui.view">
+        <field name="name">telecom.activity.form.timesheet</field>
+        <field name="model">telecom.activity</field>
+        <field name="inherit_id" ref="telecom_core.telecom_activity_view_form"/>
+        <field name="arch" type="xml">
+            <field name="is_billable" position="after">
+                <field name="timesheet_requires_task"/>
+            </field>
+        </field>
+    </record>
+</odoo>

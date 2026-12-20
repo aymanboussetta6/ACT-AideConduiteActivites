@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_employee_cost_view_list" model="ir.ui.view">
+        <field name="name">telecom.employee.cost.list</field>
+        <field name="model">telecom.employee.cost</field>
+        <field name="arch" type="xml">
+            <list editable="top">
+                <field name="employee_id" options="{'no_create': True}"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="hourly_cost"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="telecom_employee_cost_view_search" model="ir.ui.view">
+        <field name="name">telecom.employee.cost.search</field>
+        <field name="model">telecom.employee.cost</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <filter name="filter_current" string="En vigueur aujourd'hui"
+                        domain="[('date_start', '&lt;=', context_today().strftime('%Y-%m-%d')),
+                                 '|', ('date_end', '=', False), ('date_end', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_employee" string="Employé" context="{'group_by': 'employee_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="telecom_employee_cost_action" model="ir.actions.act_window">
+        <field name="name">Coûts horaires chargés</field>
+        <field name="res_model">telecom.employee.cost</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Saisir le coût horaire chargé de chaque employé</p>
+            <p>Une ligne par période. Les heures pointées gardent le coût en vigueur à leur date : un nouveau tarif ne
+               revalorise pas les heures passées.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="project_project_view_form_telecom_cost_control" model="ir.ui.view">
+        <field name="name">project.project.form.telecom.cost.control</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="telecom_project.project_project_view_form_telecom"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='telecom_budget']/div[hasclass('alert')]" position="before">
+                <div class="alert alert-danger" role="alert" invisible="not telecom_alerts">
+                    <strong>Alertes : </strong><field name="telecom_alerts" class="d-inline"/>
+                </div>
+                <group string="Contrôle de gestion">
+                    <group>
+                        <field name="telecom_produced"/>
+                        <field name="telecom_remaining_to_invoice"/>
+                        <field name="telecom_cost_committed"/>
+                        <field name="telecom_cost_actual"/>
+                        <field name="telecom_budget_gap"/>
+                    </group>
+                    <group>
+                        <field name="telecom_margin_budget"/>
+                        <field name="telecom_margin_accepted"/>
+                        <field name="telecom_margin_accepted_rate"/>
+                        <field name="telecom_margin_actual"/>
+                        <button name="action_telecom_take_snapshot" type="object" string="Photographier la marge"
+                                class="btn-link" groups="telecom_core.group_telecom_finance"/>
+                        <button name="action_telecom_open_snapshots" type="object" string="Historique des marges"
+                                class="btn-link"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

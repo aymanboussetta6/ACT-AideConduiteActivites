@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_accounting_export_view_list" model="ir.ui.view">
+        <field name="name">telecom.accounting.export.list</field>
+        <field name="model">telecom.accounting.export</field>
+        <field name="arch" type="xml">
+            <list string="Exports comptables">
+                <field name="reference"/>
+                <field name="date_to"/>
+                <field name="export_format"/>
+                <field name="move_count"/>
+                <field name="total_debit" sum="Total"/>
+                <field name="generation_date"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-info="state == 'generated'" decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="telecom_accounting_export_view_form" model="ir.ui.view">
+        <field name="name">telecom.accounting.export.form</field>
+        <field name="model">telecom.accounting.export</field>
+        <field name="arch" type="xml">
+            <form string="Export comptable">
+                <header>
+                    <button name="action_load_moves" type="object" string="Charger les pièces à exporter"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_generate" type="object" string="Générer le fichier" class="btn-primary"
+                            invisible="state != 'draft' or not line_ids"/>
+                    <button name="action_done" type="object" string="Intégré en comptabilité" class="btn-primary"
+                            invisible="state != 'generated'"/>
+                    <button name="action_cancel" type="object" string="Annuler le lot"
+                            invisible="state not in ['draft', 'generated']"
+                            confirm="Les pièces du lot redeviendront à exporter. Continuer ?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,generated,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="reference" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Sélection">
+                            <field name="date_to" readonly="state != 'draft'"/>
+                            <field name="include_vendor_bills" readonly="state != 'draft'"/>
+                            <field name="include_payments" readonly="state != 'draft'"/>
+                            <field name="export_format" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Contrôle du lot">
+                            <field name="move_count"/>
+                            <field name="total_debit"/>
+                            <field name="total_credit"/>
+                            <field name="file" filename="file_name" invisible="not file"/>
+                            <field name="file_name" invisible="1"/>
+                            <field name="generated_by_id" invisible="not generated_by_id"/>
+                            <field name="generation_date" invisible="not generation_date"/>
+                        </group>
+                    </group>
+                    <group string="Rapprochement avec le compte rendu d'import de la comptabilité"
+                           invisible="state == 'draft'">
+                        <group>
+                            <field name="reported_move_count" readonly="state != 'generated'"/>
+                            <field name="reported_total" readonly="state != 'generated'"/>
+                        </group>
+                        <group>
+                            <field name="reconciliation_gap"/>
+                            <field name="is_reconciled"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="state != 'draft'">
+                        Format FEC (format légal français) en attendant le format d'import du logiciel comptable :
+                        à confirmer avec un fichier réel avant la mise en production.
+                    </div>
+                    <notebook>
+                        <page name="lines" string="Pièces">
+                            <field name="line_ids" readonly="1">
+                                <list decoration-danger="state == 'rejected'" decoration-muted="state == 'cancelled'">
+                                    <field name="move_id"/>
+                                    <field name="move_type"/>
+                                    <field name="partner_id"/>
+                                    <field name="date"/>
+                                    <field name="debit" sum="Total"/>
+                                    <field name="state"/>
+                                    <field name="rejection_reason" optional="show"/>
+                                    <field name="export_state" column_invisible="True"/>
+                                    <button name="action_open_reject_wizard" type="object" string="Rejet comptable"
+                                            icon="fa-ban" invisible="state not in ['included', 'exported'] or export_state not in ['generated', 'done']"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="note" string="Commentaire">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="telecom_accounting_export_action" model="ir.actions.act_window">
+        <field name="name">Exports comptables</field>
+        <field name="res_model">telecom.accounting.export</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Préparer un export vers la comptabilité</p>
+            <p>Le logiciel comptable reste la comptabilité de référence : chaque pièce validée lui est transmise une
+               fois, par lot contrôlé et rapproché avec son compte rendu d'import.</p>
+        </field>
+    </record>
+</odoo>

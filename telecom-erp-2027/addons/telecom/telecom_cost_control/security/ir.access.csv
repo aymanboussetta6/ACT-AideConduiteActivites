@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+access_telecom_cost_entry_finance,Coûts consolidés : contrôle de gestion,telecom.cost.entry,telecom_core.group_telecom_finance,r,"['|', ('agency_id', '=', False), ('agency_id', 'child_of', user.telecom_agency_ids.ids)]"
+access_telecom_cost_entry_management,Coûts consolidés : direction générale,telecom.cost.entry,telecom_core.group_telecom_management,r,
+access_telecom_margin_snapshot_pm,Photographies de marge : agences autorisées,telecom.margin.snapshot,telecom_core.group_telecom_project_manager,r,"[('agency_id', 'child_of', user.telecom_agency_ids.ids)]"
+access_telecom_margin_snapshot_finance,Photographies de marge : contrôle de gestion,telecom.margin.snapshot,telecom_core.group_telecom_finance,r,"[('agency_id', 'child_of', user.telecom_agency_ids.ids)]"
+access_telecom_margin_snapshot_management,Photographies de marge : direction générale,telecom.margin.snapshot,telecom_core.group_telecom_management,r,

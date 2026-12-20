@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_telecom_purchase_root" name="Achats" parent="telecom_core.menu_telecom_root" sequence="30"
+              groups="telecom_core.group_telecom_project_manager,telecom_core.group_telecom_finance"/>
+    <menuitem id="menu_telecom_purchase" name="Achats et sous-traitance" parent="menu_telecom_purchase_root"
+              action="telecom_purchase_action" sequence="10"/>
+    <menuitem id="menu_telecom_subcontractor" name="Sous-traitants" parent="menu_telecom_purchase_root"
+              action="telecom_subcontractor_action" sequence="20"/>
+</odoo>

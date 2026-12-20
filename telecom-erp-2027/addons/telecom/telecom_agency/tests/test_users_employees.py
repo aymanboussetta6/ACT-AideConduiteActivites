@@ -37,3 +37,14 @@ class TestTelecomUsersEmployees(TelecomAgencyCase):
             'name': 'Intérimaire', 'agency_id': self.mrs.id, 'telecom_staff_category': 'temporary',
             'telecom_supplier_id': supplier.id})
         self.assertEqual(employee.telecom_supplier_id, supplier)
+
+    def test_employees_readable_by_agency(self):
+        """Les responsables choisissent les techniciens de leurs agences sans droits RH."""
+        Employee = self.env['hr.employee']
+        karim = Employee.create({'name': 'Karim Technicien', 'agency_id': self.mrs.id})
+        lea = Employee.create({'name': 'Léa Technicienne', 'agency_id': self.lyo.id})
+        found = Employee.with_user(self.user_tech_mrs).name_search('Techni')
+        self.assertEqual([res[0] for res in found], [karim.id])
+        self.assertEqual(karim.with_user(self.user_dir_sud).name, 'Karim Technicien')
+        self.assertEqual(Employee.with_user(self.user_management).search([('id', 'in', (karim | lea).ids)]),
+                         karim | lea)

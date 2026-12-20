@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_timesheet_view_list" model="ir.ui.view">
+        <field name="name">account.analytic.line.list.telecom</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" decoration-muted="telecom_state == 'validated'" decoration-danger="telecom_state == 'rejected'"
+                  decoration-info="telecom_state == 'submitted'">
+                <header>
+                    <button name="action_telecom_submit" type="object" string="Soumettre"/>
+                    <button name="action_telecom_validate" type="object" string="Valider"
+                            groups="telecom_core.group_telecom_project_manager"/>
+                    <button name="action_telecom_open_reject_wizard" type="object" string="Refuser"
+                            groups="telecom_core.group_telecom_project_manager"/>
+                    <button name="action_telecom_withdraw" type="object" string="Remettre en brouillon"/>
+                    <button name="action_telecom_correct" type="object" string="Corriger (contre-ligne)"
+                            groups="telecom_core.group_telecom_project_manager"/>
+                </header>
+                <field name="date" readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="employee_id" options="{'no_create': True}" readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="project_id" string="Affaire" options="{'no_create': True}" required="1"
+                       readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="task_id" string="Intervention" options="{'no_create': True}" optional="show"
+                       readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="telecom_site_id" options="{'no_create': True}" optional="show"
+                       readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="telecom_activity_id" options="{'no_create': True}"
+                       readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="name" optional="show" readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="telecom_time_start" widget="float_time" optional="show"
+                       readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="telecom_time_end" widget="float_time" optional="show"
+                       readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="telecom_break_hours" widget="float_time" optional="show"
+                       readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="unit_amount" string="Durée" widget="float_time" sum="Total"
+                       readonly="telecom_state not in ('draft', 'rejected')"/>
+                <field name="telecom_hourly_cost" optional="hide"
+                       groups="telecom_core.group_telecom_finance,telecom_core.group_telecom_management"/>
+                <field name="telecom_cost_missing" optional="hide"
+                       groups="telecom_core.group_telecom_finance,telecom_core.group_telecom_management"/>
+                <field name="telecom_is_counter_line" optional="hide"/>
+                <field name="telecom_rejection_comment" optional="show" readonly="1"/>
+                <field name="telecom_state" widget="badge" decoration-success="telecom_state == 'validated'"
+                       decoration-info="telecom_state == 'submitted'" decoration-danger="telecom_state == 'rejected'"/>
+                <field name="company_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="telecom_timesheet_view_form" model="ir.ui.view">
+        <field name="name">account.analytic.line.form.telecom</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_telecom_submit" type="object" string="Soumettre" class="btn-primary"
+                            invisible="telecom_state not in ('draft', 'rejected')"/>
+                    <button name="action_telecom_validate" type="object" string="Valider" class="btn-primary"
+                            invisible="telecom_state != 'submitted'" groups="telecom_core.group_telecom_project_manager"/>
+                    <button name="action_telecom_open_reject_wizard" type="object" string="Refuser"
+                            invisible="telecom_state != 'submitted'" groups="telecom_core.group_telecom_project_manager"/>
+                    <button name="action_telecom_withdraw" type="object" string="Remettre en brouillon"
+                            invisible="telecom_state != 'submitted'"/>
+                    <button name="action_telecom_correct" type="object" string="Corriger (contre-ligne)"
+                            invisible="telecom_state != 'validated' or telecom_is_counter_line"
+                            groups="telecom_core.group_telecom_project_manager"/>
+                    <field name="telecom_state" widget="statusbar" statusbar_visible="draft,submitted,validated"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="not telecom_rejection_comment">
+                        Refusé : <field name="telecom_rejection_comment"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date" readonly="telecom_state not in ('draft', 'rejected')"/>
+                            <field name="employee_id" options="{'no_create': True}"
+                                   readonly="telecom_state not in ('draft', 'rejected')"/>
+                            <field name="project_id" string="Affaire" options="{'no_create': True}" required="1"
+                                   readonly="telecom_state not in ('draft', 'rejected')"/>
+                            <field name="task_id" string="Intervention" options="{'no_create': True}"
+                                   readonly="telecom_state not in ('draft', 'rejected')"/>
+                            <field name="telecom_site_id" options="{'no_create': True}"
+                                   readonly="telecom_state not in ('draft', 'rejected')"/>
+                            <field name="telecom_activity_id" options="{'no_create': True}"
+                                   readonly="telecom_state not in ('draft', 'rejected')"/>
+                        </group>
+                        <group>
+                            <field name="telecom_time_start" widget="float_time"
+                                   readonly="telecom_state not in ('draft', 'rejected')"/>
+                            <field name="telecom_time_end" widget="float_time"
+                                   readonly="telecom_state not in ('draft', 'rejected')"/>
+                            <field name="telecom_break_hours" widget="float_time"
+                                   readonly="telecom_state not in ('draft', 'rejected')"/>
+                            <field name="unit_amount" string="Durée" widget="float_time"
+                                   readonly="telecom_state not in ('draft', 'rejected')"/>
+                            <field name="telecom_agency_id"/>
+                            <field name="telecom_cost_center_id"/>
+                        </group>
+                    </group>
+                    <field name="name" placeholder="Description du travail réalisé"
+                           readonly="telecom_state not in ('draft', 'rejected')"/>
+                    <group string="Suivi">
+                        <group>
+                            <field name="telecom_submission_date"/>
+                            <field name="telecom_validated_by_id"/>
+                            <field name="telecom_validation_date"/>
+                        </group>
+                        <group>
+                            <field name="telecom_correction_of_id" invisible="not telecom_correction_of_id"/>
+                            <field name="telecom_is_counter_line" invisible="not telecom_is_counter_line"/>
+                            <field name="telecom_hourly_cost"
+                                   groups="telecom_core.group_telecom_finance,telecom_core.group_telecom_management"/>
+                            <field name="telecom_cost_missing"
+                                   groups="telecom_core.group_telecom_finance,telecom_core.group_telecom_management"/>
+                        </group>
+                    </group>
+                    <field name="company_id" invisible="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="telecom_timesheet_view_search" model="ir.ui.view">
+        <field name="name">account.analytic.line.search.telecom</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="project_id" string="Affaire"/>
+                <field name="task_id" string="Intervention"/>
+                <field name="telecom_site_id"/>
+                <field name="telecom_activity_id"/>
+                <filter name="filter_mine" string="Mes heures" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="filter_draft" string="Brouillon" domain="[('telecom_state', '=', 'draft')]"/>
+                <filter name="filter_submitted" string="À valider" domain="[('telecom_state', '=', 'submitted')]"/>
+                <filter name="filter_rejected" string="Refusées" domain="[('telecom_state', '=', 'rejected')]"/>
+                <filter name="filter_validated" string="Validées" domain="[('telecom_state', '=', 'validated')]"/>
+                <separator/>
+                <filter name="filter_affair" string="Affaires" domain="[('telecom_is_affair', '=', True)]"/>
+                <filter name="filter_date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_state" string="Statut" context="{'group_by': 'telecom_state'}"/>
+                    <filter name="group_employee" string="Employé" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_project" string="Affaire" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_activity" string="Activité" context="{'group_by': 'telecom_activity_id'}"/>
+                    <filter name="group_week" string="Semaine" context="{'group_by': 'date:week'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="telecom_timesheet_action" model="ir.actions.act_window">
+        <field name="name">Pointage</field>
+        <field name="res_model">account.analytic.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('project_id', '!=', False)]</field>
+        <field name="context">{'is_timesheet': 1, 'search_default_filter_mine': 1}</field>
+        <field name="search_view_id" ref="telecom_timesheet_view_search"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('telecom_timesheet_view_list')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('telecom_timesheet_view_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Pointer ses heures</p>
+            <p>Une ligne par affaire et par activité : heure de début, de fin, pause. Soumettre ensuite les lignes
+               au responsable d'affaires pour validation.</p>
+        </field>
+    </record>
+
+    <record id="telecom_timesheet_to_validate_action" model="ir.actions.act_window">
+        <field name="name">Heures à valider</field>
+        <field name="res_model">account.analytic.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('telecom_is_affair', '=', True)]</field>
+        <field name="context">{'is_timesheet': 1, 'search_default_filter_submitted': 1, 'search_default_group_employee': 1}</field>
+        <field name="search_view_id" ref="telecom_timesheet_view_search"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('telecom_timesheet_view_list')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('telecom_timesheet_view_form')})]"/>
+    </record>
+</odoo>

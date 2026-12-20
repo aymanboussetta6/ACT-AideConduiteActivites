@@ -2,6 +2,7 @@
 # Tests automatisés des modules ERP Télécom, dans des conteneurs jetables (base créée puis supprimée).
 #   scripts/run_tests.sh                         tous les modules ERP Télécom présents dans addons/telecom
 #   scripts/run_tests.sh telecom_core            un module (et son module de test s'il existe)
+#   scripts/run_tests.sh test_telecom_acceptance recette de bout en bout (installe tous les modules)
 # KEEP_LOG=/chemin/journal.log conserve le journal complet.
 # Ne touche à aucune base existante : réseau, PostgreSQL et base de test dédiés.
 set -euo pipefail
@@ -19,6 +20,9 @@ fi
 # Ajoute les modules de test correspondants (tests/addons/test_<module>).
 all=("${modules[@]}")
 for m in "${modules[@]}"; do [ -d "$ROOT/tests/addons/test_$m" ] && all+=("test_$m"); done
+# Sans argument : la recette de bout en bout (tests/addons/test_telecom_acceptance) est jouée en plus.
+# Seule : scripts/run_tests.sh test_telecom_acceptance
+if [ $# -eq 0 ] && [ -d "$ROOT/tests/addons/test_telecom_acceptance" ]; then all+=("test_telecom_acceptance"); fi
 list=$(IFS=,; echo "${all[*]}")
 tags=$(printf '/%s,' "${all[@]}"); tags=${tags%,}
 

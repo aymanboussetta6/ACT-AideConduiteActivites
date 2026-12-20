@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Types courants ; aucun n'est requis par défaut : l'entreprise décide de ce qu'elle exige. -->
+    <record id="document_type_photo" model="telecom.document.type">
+        <field name="sequence">10</field>
+        <field name="code">PHOTO</field>
+        <field name="name">Photos de réalisation</field>
+        <field name="scope">production</field>
+    </record>
+    <record id="document_type_report" model="telecom.document.type">
+        <field name="sequence">20</field>
+        <field name="code">CRI</field>
+        <field name="name">Compte rendu d'intervention</field>
+        <field name="scope">production</field>
+    </record>
+    <record id="document_type_doe" model="telecom.document.type">
+        <field name="sequence">30</field>
+        <field name="code">DOE</field>
+        <field name="name">Dossier des ouvrages exécutés (DOE)</field>
+        <field name="scope">site</field>
+    </record>
+    <record id="document_type_plan" model="telecom.document.type">
+        <field name="sequence">40</field>
+        <field name="code">PLAN</field>
+        <field name="name">Plan / synoptique</field>
+        <field name="scope">site</field>
+    </record>
+    <record id="document_type_acceptance" model="telecom.document.type">
+        <field name="sequence">50</field>
+        <field name="code">PV</field>
+        <field name="name">PV de réception</field>
+        <field name="scope">affair</field>
+    </record>
+    <record id="document_type_other" model="telecom.document.type">
+        <field name="sequence">90</field>
+        <field name="code">AUTRE</field>
+        <field name="name">Autre document</field>
+        <field name="scope">affair</field>
+    </record>
+</odoo>

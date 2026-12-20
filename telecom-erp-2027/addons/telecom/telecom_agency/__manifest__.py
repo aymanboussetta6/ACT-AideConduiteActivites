@@ -8,10 +8,11 @@ Organisation de l'entreprise dans l'ERP Télécom 2027 : une seule société Odo
 * Centres de coûts rattachés à une agence, chacun lié à un compte analytique du plan « Centres de coûts ».
 * Agences autorisées et agence par défaut de chaque utilisateur.
 * Agence, centre de coûts et catégorie (salarié, intérimaire, sous-traitant) des employés.
+* Agences visibles de chaque utilisateur (base des règles de visibilité des modèles natifs).
 * Mixin ``telecom.agency.mixin`` : agence et centre de coûts d'un document, cohérence entre les deux,
   base des règles de visibilité par agence des modules métiers.
 """,
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.2.0',
     'category': 'Services/ERP Télécom',
     'author': 'ERP Télécom 2027',
     'license': 'Other proprietary',

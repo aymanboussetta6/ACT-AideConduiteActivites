@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_company_view_form_telecom_cost_control" model="ir.ui.view">
+        <field name="name">res.company.form.telecom.cost.control</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page name="telecom_cost_control" string="Contrôle de gestion" groups="telecom_core.group_telecom_admin">
+                    <group>
+                        <field name="telecom_billing_delay_days"/>
+                        <field name="telecom_max_weekly_hours" widget="float_time"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_billing_wizard_view_form" model="ir.ui.view">
+        <field name="name">telecom.billing.wizard.form</field>
+        <field name="model">telecom.billing.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Facturer la production">
+                <p class="text-muted">
+                    Seules les déclarations acceptées par le client et rendues facturables (commande client indiquée)
+                    se facturent. Une facture brouillon est créée par commande client, une ligne par prestation, au
+                    prix figé de la production.
+                </p>
+                <group>
+                    <group>
+                        <field name="project_id" readonly="1"/>
+                        <field name="invoice_date"/>
+                    </group>
+                    <group>
+                        <field name="amount"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                </group>
+                <field name="production_ids" options="{'no_create': True}">
+                    <list>
+                        <field name="reference"/>
+                        <field name="date"/>
+                        <field name="site_id"/>
+                        <field name="order_id"/>
+                        <field name="acceptance_ref"/>
+                        <field name="amount_validated" sum="Total"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create_invoices" type="object" string="Créer les factures" class="btn-primary"/>
+                    <button string="Annuler" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="telecom_accounting_reject_wizard_view_form" model="ir.ui.view">
+        <field name="name">telecom.accounting.reject.wizard.form</field>
+        <field name="model">telecom.accounting.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Rejet de la comptabilité">
+                <group>
+                    <field name="reason" placeholder="Motif indiqué par le compte rendu d'import (compte inconnu…)"/>
+                </group>
+                <field name="line_ids" readonly="1">
+                    <list>
+                        <field name="move_id"/>
+                        <field name="partner_id"/>
+                        <field name="debit"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_reject" type="object" string="Rejeter" class="btn-primary"/>
+                    <button string="Annuler" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

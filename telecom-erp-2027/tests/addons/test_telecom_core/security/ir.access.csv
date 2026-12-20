@@ -1,2 +1,3 @@
 id,name,model_id,group_id/id,operation,domain
 access_test_telecom_document_user,test.telecom.document,test.telecom.document,base.group_user,crud,
+access_test_telecom_partial_document_user,test.telecom.partial.document,test.telecom.partial.document,base.group_user,crud,

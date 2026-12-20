@@ -15,5 +15,8 @@ Rôle : pilotage des chantiers (application ACT de l'entreprise).
 Les fichiers d'exemple sont à déposer dans `integrations/act/samples/` **uniquement s'ils sont anonymisés** ;
 sinon les transmettre hors du dépôt.
 
-Le connecteur sera réalisé dans le module `telecom_exchange` (phase 7) : mapping, prévisualisation, détection
-des doublons, rapport d'erreurs, intégration transactionnelle, archivage et historique du fichier.
+Le moteur d'échange est livré (module `telecom_exchange`, phase 7) : mapping, prévisualisation, détection des
+doublons, rapport d'erreurs, intégration transactionnelle, archivage et historique du fichier. Le connecteur
+**ACT** existe dans Odoo (Échanges › Configuration › Connecteurs) à l'état **« en attente de fichiers réels »** :
+il ne peut rien importer. À réception des fichiers : déposer les exemples sur le connecteur, écrire le mapping
+et les colonnes clés, ajouter les tests sur ces fichiers, puis valider le connecteur.

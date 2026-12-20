@@ -1,0 +1,13 @@
+id,name,model_id,group_id/id,operation,domain
+access_telecom_production_user,Production : agences autorisées,telecom.production,telecom_core.group_telecom_user,crud,"[('agency_id', 'child_of', user.telecom_agency_ids.ids)]"
+access_telecom_production_management,Production : direction générale,telecom.production,telecom_core.group_telecom_management,crud,
+access_telecom_production_line_user,Lignes de production : agences autorisées,telecom.production.line,telecom_core.group_telecom_user,crud,"[('agency_id', 'child_of', user.telecom_agency_ids.ids)]"
+access_telecom_production_line_management,Lignes de production : direction générale,telecom.production.line,telecom_core.group_telecom_management,crud,
+access_telecom_production_technician_user,Techniciens de production : agences autorisées,telecom.production.technician,telecom_core.group_telecom_user,crud,"[('agency_id', 'child_of', user.telecom_agency_ids.ids)]"
+access_telecom_production_technician_management,Techniciens de production : direction générale,telecom.production.technician,telecom_core.group_telecom_management,crud,
+access_telecom_production_rejection_user,Rejets : lecture (agences autorisées),telecom.production.rejection,telecom_core.group_telecom_user,r,"[('agency_id', 'child_of', user.telecom_agency_ids.ids)]"
+access_telecom_production_rejection_management,Rejets : lecture direction générale,telecom.production.rejection,telecom_core.group_telecom_management,r,
+access_telecom_production_rejection_reason_user,Motifs de rejet : lecture,telecom.production.rejection.reason,telecom_core.group_telecom_user,r,
+access_telecom_production_rejection_reason_admin,Motifs de rejet : administration,telecom.production.rejection.reason,telecom_core.group_telecom_admin,crud,
+access_telecom_production_reject_wizard,Assistant de rejet,telecom.production.reject.wizard,telecom_core.group_telecom_project_manager,crud,
+access_telecom_production_accept_wizard,Assistant d'acceptation,telecom.production.accept.wizard,telecom_core.group_telecom_project_manager,crud,
