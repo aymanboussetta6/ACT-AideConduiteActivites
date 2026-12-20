@@ -82,6 +82,13 @@ fi
 log "paramètres de sécurité"
 odoo_run shell -d "$DB_NAME" --no-http < scripts/odoo_shell/security_settings.py
 
+# 6 bis. Comptes nominatifs (config/users.csv, jamais versionné ; modèle : config/users.csv.example).
+if [ -f config/users.csv ]; then
+  log "comptes utilisateurs (config/users.csv)"
+  { printf "USERS_B64 = '%s'\n" "$(base64 -w0 config/users.csv)"; cat scripts/odoo_shell/users.py; } \
+    | odoo_run shell -d "$DB_NAME" --no-http
+fi
+
 # 7. Démarrage.
 "${COMPOSE[@]}" up -d
 log "ERP disponible : https://${SERVER_NAME} (sur le serveur : http://127.0.0.1:${ODOO_LOCAL_PORT:-8069})"

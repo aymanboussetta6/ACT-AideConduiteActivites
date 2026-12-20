@@ -37,6 +37,12 @@ scripts/deployment.sh        # génère les secrets, la configuration, le certif
   `TOTP_POLICY`) appliqués à chaque déploiement : voir `SECURITE.md`. Les modules `auth_totp_mail` et
   `auth_password_policy` font partie de `ODOO_MODULES`.
 * Reprise des données de référence : `docs/recette/REPRISE_DONNEES.md` ; bascule : `MISE_EN_PRODUCTION.md`.
+* Comptes nominatifs : copier `config/users.csv.example` en `config/users.csv` sur le serveur (nom, courriel,
+  profil, agences) ; chaque déploiement crée les comptes absents et complète les autres (profil, agences), sans
+  rien retirer. Ce fichier contient des données personnelles : il n'est **jamais** versionné. L'invitation est
+  envoyée par courriel si le courriel sortant est configuré ; sinon l'administrateur définit le mot de passe
+  (Paramètres › Utilisateurs). Profils : `technicien`, `responsable_affaires`, `directeur_operations`,
+  `controle_gestion`, `direction`, `administrateur`.
 * Le certificat auto-signé généré (`docker/nginx/certs/`) est à remplacer par un certificat de l'autorité
   interne de l'entreprise si elle existe (mêmes noms de fichiers : `server.crt`, `server.key`).
 * Première connexion : `https://<SERVER_NAME>`, compte `ADMIN_LOGIN` ; changer le mot de passe et activer la

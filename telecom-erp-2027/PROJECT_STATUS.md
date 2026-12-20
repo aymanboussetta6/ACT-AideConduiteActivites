@@ -122,6 +122,7 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 | Phase 8 : volumétrie fictive de 1 000 affaires (20 000 déclarations, 84 000 lignes de temps, base de 340 Mo) : 11 mesures dans les cibles (liste des affaires 1,2 s, moteur de marge sur tout le parc 37 s) | ✅ |
 | Phase 8 : sauvegarde de cette base en 3 s, vérification de restauration en 11 s | ✅ |
 | Phase 8 : mise à jour réelle d'une instance de la phase 7 (sauvegarde, modules de sécurité, connecteurs de reprise créés par la migration, contrôle de santé) | ✅ |
+| Comptes nominatifs depuis `config/users.csv` (non versionné) : 4 comptes créés au premier déploiement, complétés sans doublon au second ; profils administrateur et direction générale vérifiés ; sans courriel sortant, l'invitation échoue proprement | ✅ |
 | Phase 8 : `scripts/healthcheck.sh` (11 contrôles OK ; Nginx arrêté → critique, code 2) ; rotation des journaux | ✅ |
 
 ## Non vérifié dans cet environnement
@@ -160,6 +161,7 @@ Aucun à ce jour. Problèmes trouvés par les tests et corrigés pendant le dév
 | D21 | Seuils des alertes | retard de facturation : 30 jours après acceptation ; pointages excessifs : plus de 48 h par semaine (maximum légal) ; modifiables par société dans « Contrôle de gestion » |
 | D22 | Affaires en cours à la date de bascule | **recommandé : démarrage à zéro** (nouvelles affaires dans l'ERP, affaires en cours terminées dans les outils actuels) ; alternatives : reprise du reste à faire, reprise complète (déconseillée). Détail : `docs/recette/REPRISE_DONNEES.md` |
 | D23 | Sécurité : double authentification obligatoire, durée d'inactivité avant déconnexion | proposé : obligatoire pour tous les utilisateurs internes dès que le courriel sortant est configuré ; 12 h d'inactivité (une journée de chantier) |
+| D24 | Hébergement : mise en ligne sur `erp.pj-telecom.com` (demandée le 20/12/2026) au lieu du serveur interne + VPN figé au cahier des charges | à confirmer ; si oui : serveur en France / UE, double authentification obligatoire (D23), certificat Let's Encrypt (à ajouter au déploiement), pare-feu 80/443, restriction par IP ou VPN si possible, sauvegardes chez un autre fournisseur |
 | D6 | Kit Odoo 19 réalisé précédemment (branche `claude/pointage-controle-gestion-skue3l`, dossier `erp-odoo/`) | remplacé par ce socle Odoo 20 ; le connecteur ACT ↔ Odoo de cette branche sera repris en phase 7 |
 
 ## Points bloquants
