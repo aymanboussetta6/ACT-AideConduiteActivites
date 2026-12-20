@@ -12,7 +12,7 @@ Organisation de l'entreprise dans l'ERP Télécom 2027 : une seule société Odo
 * Mixin ``telecom.agency.mixin`` : agence et centre de coûts d'un document, cohérence entre les deux,
   base des règles de visibilité par agence des modules métiers.
 """,
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'category': 'Services/ERP Télécom',
     'author': 'ERP Télécom 2027',
     'license': 'Other proprietary',

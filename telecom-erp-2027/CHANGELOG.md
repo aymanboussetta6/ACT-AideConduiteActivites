@@ -1,5 +1,22 @@
 # Journal des versions
 
+## 0.4.0 – 20/12/2026 – Phase 4 : production et justificatifs
+
+* Module `telecom_production` 20.0.1.0.0 : déclarations de production (numéro PROD-AAAA-NNNNN, affaire, site,
+  intervention, équipe, techniciens repris de l'intervention), lignes de prestations au prix du BPU de l'affaire
+  figé à la saisie (prix manuel d'un responsable hors BPU), circuit brouillon → déclarée → en contrôle →
+  à corriger → validée en interne → transmise au client → acceptée / rejetée → éligible à facturation → facturée
+  (verrouillée), quantités validées ≤ déclarées, rejets motivés et inaltérables, acceptation client avec
+  référence ou pièce justificative, montants réservés aux responsables, cumuls de production sur l'affaire,
+  visibilité par agence.
+* Module `telecom_document` 20.0.1.0.0 : types de documents configurables (photos, compte rendu, DOE, plan, PV…),
+  documents rattachés à l'affaire, au site, à l'intervention ou à la déclaration, versions (fichier jamais
+  modifié, versions remplacées conservées), justificatifs exigés à la validation pour les types marqués requis,
+  justificatifs figés après validation.
+* `telecom_agency` 20.0.1.2.0 : lecture des employés de leurs agences par les collaborateurs ERP Télécom (Odoo 20
+  la réserve aux utilisateurs RH ; nécessaire pour choisir les techniciens).
+* 21 nouveaux tests (108 au total).
+
 ## 0.3.0 – 19/12/2026 – Phase 3 : affaires, commandes, référentiel BPU
 
 * Module `telecom_crm` 20.0.1.0.0 (partie référentielle) : opérateurs (contacts marqués, code unique),

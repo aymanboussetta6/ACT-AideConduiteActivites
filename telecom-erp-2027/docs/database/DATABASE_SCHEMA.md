@@ -4,7 +4,7 @@ Les tables PostgreSQL sont **créées et maintenues par l'ORM Odoo** à partir d
 n'est créée à la main. Ce document décrit les modèles ; la correspondance avec les objets natifs Odoo est
 expliquée dans `docs/architecture/ARCHITECTURE.md` § 5 (appliquée depuis la phase 3, décision D1 à confirmer).
 
-Légende : ✅ livré · 🟡 spécifié, à développer · 🔒 contrainte en base · 📜 historisé dans le journal d'audit.
+Légende : ✅ livré · 🟡 spécifié, à développer · 🔒 contrainte en base · 📜 historisé dans le journal d'audit · 💶 réservé aux responsables d'affaires, à la direction et au contrôle de gestion.
 
 ## 1. Socle – `telecom_core` ✅
 
@@ -51,7 +51,7 @@ Lecture : Contrôle de gestion / DAF, Direction générale, Administrateur fonct
 | `telecom.agency` 📜 | `name`, `code` (mis en majuscules), `kind` (direction / agence), `parent_id` (direction), `parent_path`, `complete_name` (« Direction Sud / Marseille »), `manager_id`, `partner_id` (adresse), `company_id`, `cost_center_ids`, `user_ids`, `active`, `note` | 🔒 code unique ; rattachement uniquement à une direction ; pas de boucle ; une entité qui a des rattachements reste une direction |
 | `telecom.cost.center` 📜 | `code` (majuscules), `name`, `agency_id`, `manager_id`, `analytic_account_id`, `company_id`, `active`, `description` | 🔒 code unique ; 🔒 un compte analytique par centre ; appartient à une agence (pas une direction) ; compte analytique créé automatiquement dans le plan « Centres de coûts » et synchronisé (nom, code, archivage) ; suppression refusée si des imputations analytiques existent |
 | `res.users` (extension) | `telecom_agency_ids` (agences ou directions autorisées, table `telecom_agency_res_users_rel`), `telecom_agency_id` (agence par défaut), `telecom_visible_agency_ids` (calculé, non stocké : toutes les agences pour la direction générale, sinon les autorisées et leurs rattachées) | l'agence par défaut est une agence comprise dans les autorisations ; tout changement vide le cache des droits |
-| `hr.employee` (extension, via le mixin) | `agency_id`, `cost_center_id`, `telecom_staff_category` (salarié, intérimaire, sous-traitant), `telecom_supplier_id` (agence d'intérim ou sous-traitant) | entreprise d'origine obligatoire pour un intérimaire ou un sous-traitant ; distinct du type de contrat RH natif (`employee_type_id`) |
+| `hr.employee` (extension, via le mixin) | `agency_id`, `cost_center_id`, `telecom_staff_category` (salarié, intérimaire, sous-traitant), `telecom_supplier_id` (agence d'intérim ou sous-traitant) | entreprise d'origine obligatoire pour un intérimaire ou un sous-traitant ; distinct du type de contrat RH natif (`employee_type_id`) ; lecture par les collaborateurs ERP Télécom limitée aux employés de leurs agences (choix des techniciens) |
 | `telecom.agency.mixin` (abstrait) | `agency_id` (défaut : agence de l'utilisateur), `cost_center_id` (calculé : conservé s'il convient, sinon centre unique de l'agence) | centre de coûts ∈ agence ; agence et non direction ; après tout changement d'agence, le document doit rester dans le périmètre de l'utilisateur |
 | `account.analytic.plan` (donnée) | plan « Centres de coûts » (`telecom_agency.analytic_plan_cost_centers`) | |
 
@@ -85,20 +85,29 @@ Visibilité par agence sur les modèles natifs : lignes de restriction `ir.acces
 `project.project`, `project.task` et `sale.order`, fondées sur `user.telecom_visible_agency_ids` ; les projets,
 tâches et devis sans affaire ne sont pas restreints.
 
-## 5. Production – `telecom_production` 🟡
+## 5. Production – `telecom_production` ✅ et documents – `telecom_document` ✅
 
 | Modèle | Champs principaux | Contraintes |
 |---|---|---|
-| `telecom.production` | `reference`, affaire, commande, site, intervention, date, équipe, statut (10 états), justificatifs | workflow + verrouillage ; 📜 |
-| `telecom.production.line` | déclaration, prestation, qté commandée, qté déclarée, qté validée, prix unitaire (figé depuis le BPU), montant, ligne de facture | qté validée ≤ qté déclarée ; 🔒 une ligne de production ↔ au plus une ligne de facture |
-| `telecom.production.technician` | déclaration, employé, temps, rôle | |
-| `telecom.production.validation` | déclaration, validateur, date, résultat, commentaire | historique conservé |
-| `telecom.production.rejection` | déclaration, origine (interne/opérateur), motif, commentaire, correction | |
-| `telecom.production.export` | lot d'export, outil cible, fichier, statut | |
-| `telecom.production.external.ref` | déclaration, système, identifiant externe | 🔒 (système, identifiant) unique |
+| `telecom.production` 📜 | `reference` (PROD-AAAA-NNNNN), affaire, agence et centre de coûts (de l'affaire, stockés), client, opérateur, commande client 💶, site, intervention, équipe, date de réalisation, déclarée par / le, validée par / le, transmise le, acceptée le, référence et pièce d'acceptation, montants déclaré et validé 💶, commentaire | workflow (11 états) ; verrouillée dès la validation interne (commentaire seul modifiable) ; site, intervention, commande ∈ affaire ; commande confirmée ; pas de création sur affaire clôturée / annulée ; affaire modifiable seulement en brouillon ; suppression en brouillon seulement |
+| `telecom.production.line` 📜 | déclaration, prestation, unité, qté déclarée, qté validée, ligne de BPU, origine du prix (BPU / manuel), prix unitaire 💶 figé, montants 💶, ligne de commande 💶, ligne de facture 💶, commentaire | qté ≥ 0 ; qté validée ≤ qté déclarée ; 🔒 une ligne de facture ↔ au plus une ligne de production ; modifiable en brouillon / à corriger (sauf qté validée), en contrôle (qté validée et commentaire seulement), puis plus du tout |
+| `telecom.production.technician` | déclaration, employé, catégorie de personnel, rôle (chef / équipier), heures | 🔒 (déclaration, employé) unique ; modifiable en brouillon / à corriger ; repris de l'intervention (technicien, membres de l'équipe) |
+| `telecom.production.rejection` | déclaration, origine (interne / client), motif, commentaire, auteur, date | inaltérable (ni modification ni suppression) |
+| `telecom.production.rejection.reason` | code (unique), libellé | données de base : QTE, JUST, QUAL, HORS, AUTRE |
+| `telecom.document.type` 📜 | code (unique), libellé, rattachement (affaire / site / déclaration), requis pour valider une déclaration, types d'activité concernés, consignes | « requis » seulement pour un rattachement à la déclaration ; données de base : PHOTO, CRI, DOE, PLAN, PV, AUTRE (aucun requis par défaut) |
+| `telecom.document` 📜 | titre, type, affaire, agence et centre de coûts (de l'affaire, stockés), site, intervention, déclaration, fichier (pièce jointe), date, version, version précédente, remplacé par, état (en vigueur / remplacé), commentaire | site, intervention, déclaration ∈ affaire ; rattachement exigé par le type ; fichier et rattachements non modifiables (nouvelle version) ; versions remplacées conservées ; figé quand la déclaration est validée |
 
-États de `telecom.production` : brouillon → déclaré → en contrôle → (à corriger ↺) → validé en interne → exporté →
-accepté / rejeté par l'opérateur → éligible à facturation → facturé (verrouillé).
+États de `telecom.production` : brouillon → déclarée → en contrôle → (à corriger ↺) → validée en interne →
+transmise au client → acceptée / rejetée par le client (→ à corriger) → éligible à facturation → facturée
+(verrouillée) ; annulée depuis brouillon, à corriger ou rejetée.
+
+Cumuls sur l'affaire (`project.project`, 💶) : production en cours de validation, acceptée, facturée, acceptée non
+facturée, nombre de déclarations ; nombre de documents en vigueur.
+
+Écarts avec l'avant-projet : l'historique de validation est porté par la déclaration (validée par / le) et par le
+journal d'audit des changements d'état, sans modèle `telecom.production.validation` séparé ; l'état « exporté »
+s'appelle « transmise au client » ; les lots d'export et les références externes (`telecom.production.export`,
+`.external.ref`) viendront avec `telecom_exchange` (phase 7), sur les formats réels.
 
 ## 6. Pointage – `telecom_timesheet` 🟡
 

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="telecom_production_rejection_view_list" model="ir.ui.view">
+        <field name="name">telecom.production.rejection.list</field>
+        <field name="model">telecom.production.rejection</field>
+        <field name="arch" type="xml">
+            <list string="Rejets" create="false" edit="false" delete="false">
+                <field name="date"/>
+                <field name="production_id"/>
+                <field name="project_id"/>
+                <field name="origin"/>
+                <field name="reason_id"/>
+                <field name="comment"/>
+                <field name="user_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="telecom_production_rejection_view_search" model="ir.ui.view">
+        <field name="name">telecom.production.rejection.search</field>
+        <field name="model">telecom.production.rejection</field>
+        <field name="arch" type="xml">
+            <search string="Rejets">
+                <field name="production_id"/>
+                <field name="project_id"/>
+                <field name="reason_id"/>
+                <filter name="filter_client" string="Rejets du client" domain="[('origin', '=', 'client')]"/>
+                <filter name="filter_internal" string="Contrôle interne" domain="[('origin', '=', 'internal')]"/>
+                <group>
+                    <filter name="group_reason" string="Motif" context="{'group_by': 'reason_id'}"/>
+                    <filter name="group_project" string="Affaire" context="{'group_by': 'project_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="telecom_production_rejection_action" model="ir.actions.act_window">
+        <field name="name">Rejets</field>
+        <field name="res_model">telecom.production.rejection</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_reason': 1}</field>
+    </record>
+
+    <record id="telecom_production_rejection_reason_view_list" model="ir.ui.view">
+        <field name="name">telecom.production.rejection.reason.list</field>
+        <field name="model">telecom.production.rejection.reason</field>
+        <field name="arch" type="xml">
+            <list string="Motifs de rejet" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="telecom_production_rejection_reason_action" model="ir.actions.act_window">
+        <field name="name">Motifs de rejet</field>
+        <field name="res_model">telecom.production.rejection.reason</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+</odoo>

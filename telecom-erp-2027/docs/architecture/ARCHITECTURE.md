@@ -113,6 +113,22 @@ pourra annuler).
 * Profils : Collaborateur ERP Télécom → Utilisateur Projet ; Responsable d'affaires → Administrateur Projet et
   Commercial (tous les documents).
 
+### Production `telecom_production` et documents `telecom_document` (livrés)
+
+* Une **déclaration de production** porte sur une affaire (et, selon le cas, un site, une intervention, une
+  équipe) ; ses lignes sont des prestations du BPU dont le prix est repris de l'affaire et figé. Les quantités
+  validées par le contrôle interne font foi pour la valorisation.
+* Circuit : déclaration (technicien ou responsable) → contrôle et validation interne (responsable d'affaires) →
+  transmission au client → acceptation (référence ou pièce) ou rejet motivé → éligible à facturation avec la
+  commande client → facturée (phase 6). Chaque étape est une transition du `telecom.workflow.mixin`, historisée.
+* L'agence d'une déclaration ou d'un document est celle de l'affaire (champ lié stocké) : la visibilité par
+  agence s'applique sans ressaisie.
+* Un **document** est une pièce jointe Odoo (champ binaire stocké en pièce jointe, donc protégé par les droits du
+  document) enrichie d'un type, de rattachements et d'une chaîne de versions. Les types « requis » complètent le
+  contrôle de validation de la production (`_telecom_validation_errors`).
+* Les exports vers les outils des donneurs d'ordre (FMAPP, COS…) ne sont pas développés : ils attendent les
+  fichiers réels (phase 7).
+
 ## 5. Correspondance modèle logique → objets Odoo (appliquée en phase 3 – D1 à confirmer)
 
 Le cahier des charges autorise la réutilisation des objets natifs. Correspondance retenue (en place pour les
@@ -141,10 +157,10 @@ flowchart TD
     CORE --> CRM[telecom_crm ✅ référentiel]
     AGENCY --> PROJECT[telecom_project ✅]
     CRM --> PROJECT
-    PROJECT --> PROD[telecom_production]
+    PROJECT --> PROD[telecom_production ✅]
     PROJECT --> TIME[telecom_timesheet]
     PROJECT --> PUR[telecom_purchase]
-    PROJECT --> DOC[telecom_document]
+    PROJECT --> DOC[telecom_document ✅]
     PROD --> DOC
     PROD --> BILL[telecom_billing]
     PROD --> EXCHANGE[telecom_exchange]
@@ -157,6 +173,7 @@ flowchart TD
 
 Dépendances natives : `telecom_agency` → `analytic`, `hr` ✅ ; `telecom_crm` → `sale_management`, `uom` ✅ (`crm`
 au moment du pipeline commercial) ; `telecom_project` → `project`, `sale_project`, `hr` ✅ ;
+`telecom_production` → `telecom_project` ✅ ; `telecom_document` → `telecom_production` ✅ ;
 `telecom_timesheet` → `hr_timesheet` ; `telecom_purchase` → `purchase`, `project_purchase` ; `telecom_billing` →
 `account`, `l10n_fr_account`. Elles sont confirmées module par module (aucune dépendance circulaire).
 

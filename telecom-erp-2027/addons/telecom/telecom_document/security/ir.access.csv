@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_telecom_document_user,Documents : agences autorisées,telecom.document,telecom_core.group_telecom_user,crud,"[('agency_id', 'child_of', user.telecom_agency_ids.ids)]"
+access_telecom_document_management,Documents : direction générale,telecom.document,telecom_core.group_telecom_management,crud,
+access_telecom_document_type_user,Types de documents : lecture,telecom.document.type,telecom_core.group_telecom_user,r,
+access_telecom_document_type_admin,Types de documents : administration,telecom.document.type,telecom_core.group_telecom_admin,crud,
