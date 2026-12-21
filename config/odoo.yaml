@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# Connexion à Odoo (PJ Telecom) : les temps sont saisis dans les feuilles de temps
+# d'Odoo, ACT les lit pour le pilotage et le contrôle de gestion.
+#
+# Tant que « actif » vaut false, ACT utilise son propre journal des temps (onglet Pointage).
+#
+# CLÉ API : ne jamais l'écrire dans ce fichier (il est versionné). La créer dans Odoo
+# (Préférences de l'utilisateur > Sécurité du compte > Nouvelle clé API) puis la fournir :
+#   - soit dans la variable d'environnement ODOO_CLE_API ;
+#   - soit dans .streamlit/secrets.toml (non versionné) :
+#       [odoo]
+#       cle_api = "..."
+# Utiliser de préférence un utilisateur Odoo dédié, en lecture seule sur Projet / Feuilles de temps / Employés.
+# ---------------------------------------------------------------------------
+
+actif: false
+
+# Adresse de l'instance (ex. https://pjtelecom.odoo.com ou https://erp.mondomaine.fr).
+url: ~
+# Nom de la base Odoo.
+base: ~
+# Identifiant de connexion de l'utilisateur API (utilisé par XML-RPC, Odoo ≤ 18).
+utilisateur: ~
+# auto   : détecte la version du serveur
+# xmlrpc : Odoo 18 et antérieurs (déprécié en 19, retiré en 22)
+# json2  : Odoo 19 et suivants
+protocole: auto
+delai_secondes: 30
+
+# Profondeur de lecture des temps (mois) et durée de mise en cache dans ACT (minutes).
+historique_mois: 12
+cache_minutes: 5
+
+sites:
+  # Où trouver le code site Fmapp dans Odoo : nom du « projet » ou nom de la « tache ».
+  source: projet
+  # Expression régulière ; le 1er groupe entre parenthèses donne le code site.
+  # Par défaut : premier mot du nom, ex. « 750012 - SITE_75_0012 » -> 750012.
+  motif: '^\s*([0-9A-Za-z]+)'
+
+# Projets Odoo de temps internes (sans site) : réunions, congés, formation…
+projets_internes: [Interne, Internal, Administratif]
+
+activites:
+  # L'activité ACT (codes de config/gestion.yaml) est déduite du nom de la tâche Odoo,
+  # puis de la description de la ligne de temps : premier mot-clé trouvé (mot entier,
+  # casse et accents ignorés). À défaut, les valeurs par défaut ci-dessous.
+  par_defaut_site: ADMIN_SITE
+  par_defaut_interne: REUNION
+  mots_cles:
+    ABSENCE: [congé, congés, absence, maladie, time off]
+    FORMATION: [formation, training]
+    REUNION: [réunion, meeting]
+    NEGO: [négociation, bail, bailleur]
+    VT: [visite technique, VT]
+    ETUDE: [étude, études, APD, conception]
+    MES: [mise en service, réception, recette]
+    SUIVI: [chantier, travaux, suivi]
+    DEPL: [déplacement, trajet]
+
+# Coût des temps : « odoo » = coût calculé par Odoo sur chaque ligne de temps (coût horaire
+# de l'employé dans Odoo), à défaut le taux du profil dans gestion.yaml.
+couts: odoo
+
+# Création, depuis ACT, d'un projet Odoo pour chaque site Fmapp qui n'en a pas encore.
+# C'est la seule écriture dans Odoo ; désactivée par défaut.
+creation_projets:
+  actif: false
+  modele_nom: "{site_id} - {site_nom}"
+  # Champs Odoo à renseigner en plus sur chaque projet créé (ex. {allow_timesheets: true}).
+  champs_supplementaires: {allow_timesheets: true}

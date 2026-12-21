@@ -92,7 +92,8 @@ def _ecrire(writer, df: pd.DataFrame, onglet: str) -> None:
 
 
 def export_excel(sites: pd.DataFrame, alertes: pd.DataFrame, plan: pd.DataFrame, config: Config,
-                 evolution: pd.DataFrame | None = None, source: str = "") -> bytes:
+                 evolution: pd.DataFrame | None = None, source: str = "",
+                 extra: dict[str, pd.DataFrame] | None = None) -> bytes:
     kpi = indicateurs(sites, alertes)
     synthese = pd.DataFrame([
         ("Date du rapport", datetime.now().strftime("%d/%m/%Y %H:%M")),
@@ -121,5 +122,7 @@ def export_excel(sites: pd.DataFrame, alertes: pd.DataFrame, plan: pd.DataFrame,
             _ecrire(writer, alertes.assign(gravite=alertes["gravite"].astype(str)), "Alertes")
         if evolution is not None and not evolution.empty:
             _ecrire(writer, evolution[evolution["mouvement"] != "Inchangé"], "Évolution")
+        for onglet, df in (extra or {}).items():
+            _ecrire(writer, df, onglet[:31])
         _ecrire(writer, sites[[c for c in colonnes_sites if c in sites.columns]], "Sites")
     return buffer.getvalue()

@@ -83,3 +83,15 @@ def detecter(sites: pd.DataFrame, config: Config, precedent: pd.DataFrame | None
         return df
     df["gravite"] = pd.Categorical(df["gravite"], categories=GRAVITES, ordered=True)
     return df.sort_values(["gravite", "valeur"], ascending=[True, False], na_position="last").reset_index(drop=True)
+
+
+def fusionner(*tables: pd.DataFrame | None) -> pd.DataFrame:
+    """Réunit plusieurs tables d'alertes (ex. alertes workflow + dérives budget) et les retrie."""
+    tables = [t for t in tables if t is not None and not t.empty]
+    if not tables:
+        df = pd.DataFrame(columns=COLONNES)
+        df["gravite"] = pd.Categorical([], categories=GRAVITES, ordered=True)
+        return df
+    df = pd.concat([t[COLONNES].assign(gravite=t["gravite"].astype(str)) for t in tables], ignore_index=True)
+    df["gravite"] = pd.Categorical(df["gravite"], categories=GRAVITES, ordered=True)
+    return df.sort_values("gravite", kind="stable").reset_index(drop=True)

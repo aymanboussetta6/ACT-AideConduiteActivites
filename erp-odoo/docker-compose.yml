@@ -1,0 +1,58 @@
+# ERP Odoo Community auto-hébergé : PostgreSQL + Odoo + Caddy (HTTPS automatique).
+# Paramètres dans .env (copier .env.exemple), configuration Odoo dans odoo.conf (générée par installer.sh).
+name: erp-odoo
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  odoo:
+    image: odoo:${ODOO_VERSION:-19.0}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - odoo-data:/var/lib/odoo
+      - ./odoo.conf:/etc/odoo/odoo.conf:ro
+      - ./addons:/mnt/extra-addons:ro
+    # Exposé uniquement sur la machine : l'accès public passe par Caddy (HTTPS).
+    ports:
+      - "127.0.0.1:${PORT_LOCAL:-8069}:8069"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - odoo
+    environment:
+      DOMAINE: ${DOMAINE:?DOMAINE manquant dans .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  odoo-data:
+  caddy-data:
+  caddy-config:

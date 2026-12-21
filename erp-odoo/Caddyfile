@@ -1,0 +1,17 @@
+# HTTPS automatique (certificat Let's Encrypt) pour le domaine défini dans .env (DOMAINE).
+# Le domaine doit pointer vers le serveur (DNS) et les ports 80/443 être ouverts.
+
+{$DOMAINE} {
+	encode gzip
+	# Messagerie instantanée et notifications d'Odoo (mode multi-processus).
+	reverse_proxy /websocket odoo:8072
+	reverse_proxy odoo:8069
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	request_body {
+		max_size 128MB
+	}
+}
